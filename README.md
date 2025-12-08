@@ -8,14 +8,19 @@ A comprehensive Flutter package for creating retro pixel-art style UI components
 ## ✨ Features
 
 ### 🎨 Pixel Widgets
-- **PixelButton** - Interactive buttons with hover effects, sound support, and scanline animations
+- **PixelButton** - Interactive buttons with hover effects, sound support, pill style, and scanline animations
 - **PixelText** - Text with multiple retro effects (flicker, glitch, scanline, pixelate)
 - **PixelPanel** - Containers with various retro styles (CRT, paper grain, glowing borders)
+- **PixelSteppedPanel** - Panels with pixel-art stepped corners (toggleable)
+- **PixelPillPanel** - Pill-shaped panels with multi-step staircase corners
+- **PixelInsetPanel** - Inset panels with 3D bevel effect
+- **PixelBottomBar** - Navigation bar with stepped corners, badges, blur, and indicator styles
 - **PixelSlider** - Segmented sliders with pixel-perfect styling
 - **PixelToggle** - Toggle switches with blinking and flip animations
 - **PixelProgressBar** - Progress indicators with segmented, smooth, and icon-filled styles
 - **PixelTextField** - Input fields with retro styling
 - **PixelShimmer** - Loading shimmer effects with pixelated overlays
+- **PixelHamburgerIcon** - Animated hamburger menu icon with pixel styling
 
 ### 🎭 Visual Effects
 - **Pixelate Effect** - Shader-based pixelation with customizable pixel size
@@ -42,7 +47,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  pixelify_flutter: ^0.0.1
+  pixelify_flutter: ^0.0.2
   audioplayers: ^6.5.0  # For sound effects
 ```
 
@@ -238,6 +243,76 @@ PixelPanel(
       ),
     ),
   ),
+)
+```
+
+### 📦 PixelSteppedPanel
+
+Panels with pixel-art stepped corners that can toggle between stepped and smooth rounded corners.
+
+```dart
+// Basic stepped panel
+PixelSteppedPanel(
+  useSteppedCorners: true,
+  backgroundColor: Color(0xFF2A2D3A),
+  borderColor: Color(0xFF4A4E65),
+  child: Text('PRESIDENTIAL BRIEFING'),
+)
+
+// Pill-shaped panel with staircase corners
+PixelPillPanel(
+  useSteppedCorners: true,
+  cornerSteps: 4,
+  backgroundColor: Color(0xFF3D4155),
+  borderColor: Color(0xFF6A6E85),
+  child: Text('SELECT YOUR RESPONSE'),
+)
+
+// Inset panel with 3D bevel effect
+PixelInsetPanel(
+  useSteppedCorners: true,
+  backgroundColor: Color(0xFF1A1C24),
+  borderColor: Color(0xFF3D4155),
+  child: Text('STATISTICS'),
+)
+```
+
+### 🧭 PixelBottomBar
+
+Navigation bar with pixel-art stepped corners, badge support, blur effect, and customizable indicator styles.
+
+```dart
+PixelBottomBar(
+  icons: [
+    Icons.home,
+    Icons.search,
+    Icons.notifications,
+    Icons.person,
+  ],
+  labels: ['Home', 'Search', 'Alerts', 'Profile'],
+  currentIndex: selectedIndex,
+  onTap: (index) => setState(() => selectedIndex = index),
+  backgroundColor: Color(0xFF1A1C2C),
+  activeColor: Colors.cyanAccent,
+  inactiveColor: Colors.grey,
+  indicatorStyle: PixelBottomBarIndicatorStyle.underline,
+  activeIndicatorColor: Colors.redAccent,
+  badges: {2: '5'},  // Show badge on Alerts tab
+  useBlur: true,
+)
+```
+
+### ☰ PixelHamburgerIcon
+
+Animated hamburger menu icon with pixel styling.
+
+```dart
+PixelHamburgerIcon(
+  isOpen: isMenuOpen,
+  onTap: () => setState(() => isMenuOpen = !isMenuOpen),
+  color: Colors.cyanAccent,
+  size: 32,
+  pixelSize: 3,
 )
 ```
 
