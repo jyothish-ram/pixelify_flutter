@@ -151,8 +151,11 @@ class _PixelProgressBarState extends State<PixelProgressBar>
   }
 
   Widget _buildIconFilledBar() {
-    final double totalWidth = widget.segmentWidth * widget.segments + (widget.segments - 1) * 2;
-    double fillWidth = totalWidth * _animation.value;
+    // Account for margins (2px per segment) in total width calculation
+    // Plus 2px for the outer border (1px each side)
+    final double innerWidth = widget.segments * (widget.segmentWidth + 2);
+    final double totalWidth = innerWidth + 2; // +2 for border
+    double fillWidth = innerWidth * _animation.value;
 
     int fillCount = (widget.segments * _animation.value).floor();
 
@@ -164,6 +167,7 @@ class _PixelProgressBarState extends State<PixelProgressBar>
         border: Border.all(color: Colors.black, width: 1),
       ),
       child: Stack(
+        clipBehavior: Clip.hardEdge,
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -171,7 +175,7 @@ class _PixelProgressBarState extends State<PixelProgressBar>
               bool filled = index < fillCount;
               return Container(
                 width: widget.segmentWidth,
-                height: widget.height,
+                height: widget.height - 2, // Account for outer border
                 margin: const EdgeInsets.symmetric(horizontal: 1),
                 decoration: BoxDecoration(
                   color: filled ? Colors.transparent : widget.backgroundColor,

@@ -52,7 +52,7 @@ class _PixelTextState extends State<PixelText> with SingleTickerProviderStateMix
   Offset _glitchOffset1 = Offset.zero;
   Offset _glitchOffset2 = Offset.zero;
 
-  late Timer? _effectTimer;
+  Timer? _effectTimer;
   final Random _random = Random();
 
   @override

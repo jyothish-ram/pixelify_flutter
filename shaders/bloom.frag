@@ -12,7 +12,7 @@ varying vec2 v_texCoord;
 vec4 blur(in vec2 uv) {
   vec4 sum = vec4(0.0);
   float offsets[5] = float[](0.0, 1.3846, 3.2308, -1.3846, -3.2308);
-  float weights[1] = float[](0.2270, 0.3162, 0.0703, 0.3162, 0.0703);
+  float weights[5] = float[](0.2270, 0.3162, 0.0703, 0.3162, 0.0703);
 
   for(int i = 0; i < 5; i++) {
     sum += texture2D(u_texture, uv + vec2(offsets[i] * u_intensity / 512.0, 0.0)) * weights[i];
