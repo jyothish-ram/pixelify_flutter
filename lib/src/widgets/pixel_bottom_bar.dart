@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 /// A pixelated bottom navigation bar with stepped corners and retro styling.
@@ -17,8 +19,8 @@ class PixelBottomBar extends StatelessWidget {
   /// Background color (used if gradient is null).
   final Color backgroundColor;
 
-  /// Color of the circle behind the active icon.
-  final Color activeCircleColor;
+  /// Color of the highlight behind the active icon.
+  final Color activeHighlightColor;
 
   /// Color of the active icon.
   final Color activeIconColor;
@@ -47,6 +49,27 @@ class PixelBottomBar extends StatelessWidget {
   /// Icon size.
   final double iconSize;
 
+  /// Optional badge counts for each icon (use null or 0 for no badge).
+  final List<int?>? badges;
+
+  /// Badge background color.
+  final Color badgeColor;
+
+  /// Badge text color.
+  final Color badgeTextColor;
+
+  /// Whether to show indicator line under active icon.
+  final bool showActiveIndicator;
+
+  /// Active indicator color.
+  final Color activeIndicatorColor;
+
+  /// Whether to use translucent blur effect.
+  final bool useBlur;
+
+  /// Blur intensity (sigma) when useBlur is true.
+  final double blurSigma;
+
   const PixelBottomBar({
     super.key,
     required this.currentIndex,
@@ -54,71 +77,352 @@ class PixelBottomBar extends StatelessWidget {
     this.onTap,
     this.gradient,
     this.backgroundColor = const Color(0xFF2A2D3A),
-    this.activeCircleColor = const Color(0xFF3D4155),
+    this.activeHighlightColor = const Color(0xFF3D4155),
     this.activeIconColor = Colors.white,
     this.inactiveIconColor = const Color(0xFF6B7280),
     this.borderColor = const Color(0xFF3D4155),
-    this.pixelSize = 2.0,
-    this.height = 60,
+    this.pixelSize = 3.0,
+    this.height = 64,
     this.horizontalMargin = 24,
     this.useSteppedCorners = true,
     this.showActiveGlow = false,
-    this.iconSize = 24,
+    this.iconSize = 26,
+    this.badges,
+    this.badgeColor = const Color(0xFFE53935),
+    this.badgeTextColor = Colors.white,
+    this.showActiveIndicator = false,
+    this.activeIndicatorColor = const Color(0xFFE53935),
+    this.useBlur = false,
+    this.blurSigma = 10.0,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: horizontalMargin),
-      height: height,
-      child: CustomPaint(
-        painter: _PixelBottomBarPainter(
-          backgroundColor: backgroundColor,
-          gradient: gradient,
-          borderColor: borderColor,
-          pixelSize: pixelSize,
-          useSteppedCorners: useSteppedCorners,
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: pixelSize * 4),
-          child: Row(
+    final content = Padding(
+      padding: EdgeInsets.symmetric(horizontal: pixelSize * 6),
+      child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: icons.asMap().entries.map((entry) {
               final index = entry.key;
               final icon = entry.value;
               final isActive = currentIndex == index;
+              final badgeCount = badges != null && index < badges!.length
+                  ? badges![index]
+                  : null;
 
               return GestureDetector(
                 onTap: () => onTap?.call(index),
                 behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: isActive ? activeCircleColor : Colors.transparent,
-                    borderRadius: BorderRadius.circular(pixelSize * 4),
-                    boxShadow: isActive && showActiveGlow
-                        ? [
-                            BoxShadow(
-                              color: activeIconColor.withValues(alpha: 0.3),
-                              blurRadius: 8,
-                              spreadRadius: 2,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // Active highlight with pixelated corners
+                        if (isActive)
+                          CustomPaint(
+                            painter: _PixelHighlightPainter(
+                              color: activeHighlightColor,
+                              pixelSize: pixelSize,
+                              glowColor: showActiveGlow
+                                  ? activeIconColor.withValues(alpha: 0.3)
+                                  : null,
                             ),
-                          ]
-                        : null,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: iconSize,
-                    color: isActive ? activeIconColor : inactiveIconColor,
-                  ),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: pixelSize * 5,
+                                vertical: pixelSize * 3,
+                              ),
+                              child: Icon(
+                                icon,
+                                size: iconSize,
+                                color: activeIconColor,
+                              ),
+                            ),
+                          )
+                        else
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: pixelSize * 5,
+                              vertical: pixelSize * 3,
+                            ),
+                            child: Icon(
+                              icon,
+                              size: iconSize,
+                              color: inactiveIconColor,
+                            ),
+                          ),
+                        // Badge
+                        if (badgeCount != null && badgeCount > 0)
+                          Positioned(
+                            right: 0,
+                            top: -4,
+                            child: _PixelBadge(
+                              count: badgeCount,
+                              backgroundColor: badgeColor,
+                              textColor: badgeTextColor,
+                              pixelSize: pixelSize,
+                            ),
+                          ),
+                      ],
+                    ),
+                    // Active indicator line
+                    if (showActiveIndicator && isActive)
+                      Container(
+                        margin: const EdgeInsets.only(top: 4),
+                        width: iconSize,
+                        height: pixelSize,
+                        color: activeIndicatorColor,
+                      ),
+                  ],
                 ),
               );
             }).toList(),
+      ),
+    );
+
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: horizontalMargin),
+      height: height,
+      child: ClipPath(
+        clipper: useSteppedCorners
+            ? _PixelBarClipper(pixelSize: pixelSize)
+            : null,
+        child: useBlur
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+                child: CustomPaint(
+                  painter: _PixelBottomBarPainter(
+                    backgroundColor: backgroundColor.withValues(alpha: 0.7),
+                    gradient: gradient,
+                    borderColor: borderColor,
+                    pixelSize: pixelSize,
+                    useSteppedCorners: useSteppedCorners,
+                  ),
+                  child: content,
+                ),
+              )
+            : CustomPaint(
+                painter: _PixelBottomBarPainter(
+                  backgroundColor: backgroundColor,
+                  gradient: gradient,
+                  borderColor: borderColor,
+                  pixelSize: pixelSize,
+                  useSteppedCorners: useSteppedCorners,
+                ),
+                child: content,
+              ),
+      ),
+    );
+  }
+}
+
+/// Custom clipper for stepped corner path.
+class _PixelBarClipper extends CustomClipper<Path> {
+  final double pixelSize;
+
+  _PixelBarClipper({required this.pixelSize});
+
+  @override
+  Path getClip(Size size) {
+    final p = pixelSize;
+    final w = size.width;
+    final h = size.height;
+    const int steps = 4;
+
+    final path = Path();
+    path.moveTo(p * steps, 0);
+    path.lineTo(w - p * steps, 0);
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(w - p * (steps - i - 1), p * (i + 1));
+    }
+    path.lineTo(w, h - p * steps);
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(w - p * (i + 1), h - p * (steps - i - 1));
+    }
+    path.lineTo(p * steps, h);
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(p * (steps - i - 1), h - p * (i + 1));
+    }
+    path.lineTo(0, p * steps);
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(p * (i + 1), p * (steps - i - 1));
+    }
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_PixelBarClipper oldClipper) =>
+      oldClipper.pixelSize != pixelSize;
+}
+
+/// Pixelated badge widget for notifications.
+class _PixelBadge extends StatelessWidget {
+  final int count;
+  final Color backgroundColor;
+  final Color textColor;
+  final double pixelSize;
+
+  const _PixelBadge({
+    required this.count,
+    required this.backgroundColor,
+    required this.textColor,
+    required this.pixelSize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final displayText = count > 99 ? '99+' : count.toString();
+
+    return CustomPaint(
+      painter: _PixelBadgePainter(
+        color: backgroundColor,
+        pixelSize: pixelSize,
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: pixelSize * 2.5,
+          vertical: pixelSize,
+        ),
+        child: Text(
+          displayText,
+          style: TextStyle(
+            color: textColor,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            height: 1,
           ),
         ),
       ),
     );
+  }
+}
+
+/// Painter for pixelated badge.
+class _PixelBadgePainter extends CustomPainter {
+  final Color color;
+  final double pixelSize;
+
+  _PixelBadgePainter({
+    required this.color,
+    required this.pixelSize,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final p = pixelSize;
+
+    // Draw pixelated circle/pill shape
+    final path = Path();
+
+    // Simple pixelated rectangle with cut corners
+    path.moveTo(p, 0);
+    path.lineTo(size.width - p, 0);
+    path.lineTo(size.width, p);
+    path.lineTo(size.width, size.height - p);
+    path.lineTo(size.width - p, size.height);
+    path.lineTo(p, size.height);
+    path.lineTo(0, size.height - p);
+    path.lineTo(0, p);
+    path.close();
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PixelBadgePainter oldDelegate) {
+    return oldDelegate.color != color || oldDelegate.pixelSize != pixelSize;
+  }
+}
+
+/// Painter for the pixelated highlight behind active icon.
+class _PixelHighlightPainter extends CustomPainter {
+  final Color color;
+  final double pixelSize;
+  final Color? glowColor;
+
+  _PixelHighlightPainter({
+    required this.color,
+    required this.pixelSize,
+    this.glowColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = pixelSize;
+    final w = size.width;
+    final h = size.height;
+
+    // Draw glow if enabled
+    if (glowColor != null) {
+      final glowPaint = Paint()
+        ..color = glowColor!
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(-4, -4, w + 8, h + 8),
+          Radius.circular(p * 3),
+        ),
+        glowPaint,
+      );
+    }
+
+    final paint = Paint()..color = color;
+
+    // Create stepped corner path for highlight
+    final path = Path();
+
+    // Start top-left after corner steps
+    path.moveTo(p * 2, 0);
+
+    // Top edge
+    path.lineTo(w - p * 2, 0);
+
+    // Top-right corner (2 steps)
+    path.lineTo(w - p, p);
+    path.lineTo(w, p * 2);
+
+    // Right edge
+    path.lineTo(w, h - p * 2);
+
+    // Bottom-right corner (2 steps)
+    path.lineTo(w - p, h - p);
+    path.lineTo(w - p * 2, h);
+
+    // Bottom edge
+    path.lineTo(p * 2, h);
+
+    // Bottom-left corner (2 steps)
+    path.lineTo(p, h - p);
+    path.lineTo(0, h - p * 2);
+
+    // Left edge
+    path.lineTo(0, p * 2);
+
+    // Top-left corner (2 steps)
+    path.lineTo(p, p);
+    path.lineTo(p * 2, 0);
+
+    path.close();
+
+    canvas.drawPath(path, paint);
+
+    // Draw subtle border
+    final borderPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.1)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    canvas.drawPath(path, borderPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PixelHighlightPainter oldDelegate) {
+    return oldDelegate.color != color ||
+           oldDelegate.pixelSize != pixelSize ||
+           oldDelegate.glowColor != glowColor;
   }
 }
 
@@ -153,7 +457,10 @@ class _PixelBottomBarPainter extends CustomPainter {
     }
 
     // Border paint
-    final borderPaint = Paint()..color = borderColor;
+    final borderPaint = Paint()
+      ..color = borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = p;
 
     if (useSteppedCorners) {
       // Draw stepped corner background
@@ -165,12 +472,7 @@ class _PixelBottomBarPainter extends CustomPainter {
         Radius.circular(h / 2),
       );
       canvas.drawRRect(rrect, bgPaint);
-      canvas.drawRRect(
-        rrect,
-        borderPaint
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = p,
-      );
+      canvas.drawRRect(rrect, borderPaint);
     }
   }
 
@@ -184,10 +486,10 @@ class _PixelBottomBarPainter extends CustomPainter {
     final double w = size.width;
     final double h = size.height;
 
-    // Number of stepped pixels on each corner
-    final int steps = (h / (2 * p)).floor().clamp(2, 8);
+    // Fixed number of steps for consistent pixel look
+    const int steps = 4;
 
-    // Create the stepped path
+    // Create the stepped path - true pixel art style
     final path = Path();
 
     // Start from top-left, after stepped corner
@@ -196,15 +498,15 @@ class _PixelBottomBarPainter extends CustomPainter {
     // Top edge
     path.lineTo(w - p * steps, 0);
 
-    // Top-right stepped corner
-    for (int i = steps - 1; i >= 0; i--) {
-      path.lineTo(w - p * i, p * (steps - i));
+    // Top-right corner - diagonal pixel steps
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(w - p * (steps - i - 1), p * (i + 1));
     }
 
     // Right edge
     path.lineTo(w, h - p * steps);
 
-    // Bottom-right stepped corner
+    // Bottom-right corner - diagonal pixel steps
     for (int i = 0; i < steps; i++) {
       path.lineTo(w - p * (i + 1), h - p * (steps - i - 1));
     }
@@ -212,15 +514,15 @@ class _PixelBottomBarPainter extends CustomPainter {
     // Bottom edge
     path.lineTo(p * steps, h);
 
-    // Bottom-left stepped corner
-    for (int i = steps - 1; i >= 0; i--) {
-      path.lineTo(p * i, h - p * (steps - i));
+    // Bottom-left corner - diagonal pixel steps
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(p * (steps - i - 1), h - p * (i + 1));
     }
 
     // Left edge
     path.lineTo(0, p * steps);
 
-    // Top-left stepped corner
+    // Top-left corner - diagonal pixel steps
     for (int i = 0; i < steps; i++) {
       path.lineTo(p * (i + 1), p * (steps - i - 1));
     }
@@ -231,16 +533,11 @@ class _PixelBottomBarPainter extends CustomPainter {
     canvas.drawPath(path, bgPaint);
 
     // Draw border
-    canvas.drawPath(
-      path,
-      borderPaint
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = p,
-    );
+    canvas.drawPath(path, borderPaint);
 
     // Draw highlight on top edge
     final highlightPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.1)
+      ..color = Colors.white.withValues(alpha: 0.08)
       ..strokeWidth = p;
 
     canvas.drawLine(
@@ -260,7 +557,7 @@ class _PixelBottomBarPainter extends CustomPainter {
   }
 }
 
-/// A pixelated bottom navigation bar item model.
+/// A pixelated bottom navigation bar item model with badge support.
 class PixelBottomBarItem {
   /// The icon to display.
   final IconData icon;
@@ -271,10 +568,14 @@ class PixelBottomBarItem {
   /// Optional custom widget for the icon.
   final Widget? customIcon;
 
+  /// Optional badge count (0 or null = no badge).
+  final int? badgeCount;
+
   const PixelBottomBarItem({
     required this.icon,
     this.label,
     this.customIcon,
+    this.badgeCount,
   });
 }
 
@@ -295,8 +596,8 @@ class PixelBottomBarAdvanced extends StatelessWidget {
   /// Background color (used if gradient is null).
   final Color backgroundColor;
 
-  /// Color of the circle behind the active item.
-  final Color activeCircleColor;
+  /// Color of the highlight behind the active item.
+  final Color activeHighlightColor;
 
   /// Color of the active icon.
   final Color activeIconColor;
@@ -328,6 +629,21 @@ class PixelBottomBarAdvanced extends StatelessWidget {
   /// Icon size.
   final double iconSize;
 
+  /// Badge background color.
+  final Color badgeColor;
+
+  /// Badge text color.
+  final Color badgeTextColor;
+
+  /// Whether to show a glow effect on the active icon.
+  final bool showActiveGlow;
+
+  /// Whether to use translucent blur effect.
+  final bool useBlur;
+
+  /// Blur intensity (sigma) when useBlur is true.
+  final double blurSigma;
+
   const PixelBottomBarAdvanced({
     super.key,
     required this.currentIndex,
@@ -335,37 +651,31 @@ class PixelBottomBarAdvanced extends StatelessWidget {
     this.onTap,
     this.gradient,
     this.backgroundColor = const Color(0xFF2A2D3A),
-    this.activeCircleColor = const Color(0xFF3D4155),
+    this.activeHighlightColor = const Color(0xFF3D4155),
     this.activeIconColor = Colors.white,
     this.inactiveIconColor = const Color(0xFF6B7280),
     this.borderColor = const Color(0xFF3D4155),
-    this.pixelSize = 2.0,
-    this.height = 60,
+    this.pixelSize = 3.0,
+    this.height = 64,
     this.horizontalMargin = 24,
     this.useSteppedCorners = true,
     this.showLabels = false,
     this.labelStyle,
-    this.iconSize = 24,
+    this.iconSize = 26,
+    this.badgeColor = const Color(0xFFE53935),
+    this.badgeTextColor = Colors.white,
+    this.showActiveGlow = false,
+    this.useBlur = false,
+    this.blurSigma = 10.0,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: horizontalMargin),
-      height: showLabels ? height + 16 : height,
-      child: CustomPaint(
-        painter: _PixelBottomBarPainter(
-          backgroundColor: backgroundColor,
-          gradient: gradient,
-          borderColor: borderColor,
-          pixelSize: pixelSize,
-          useSteppedCorners: useSteppedCorners,
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: pixelSize * 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: items.asMap().entries.map((entry) {
+    final content = Padding(
+      padding: EdgeInsets.symmetric(horizontal: pixelSize * 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: items.asMap().entries.map((entry) {
               final index = entry.key;
               final item = entry.value;
               final isActive = currentIndex == index;
@@ -373,41 +683,112 @@ class PixelBottomBarAdvanced extends StatelessWidget {
               return GestureDetector(
                 onTap: () => onTap?.call(index),
                 behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isActive ? activeCircleColor : Colors.transparent,
-                    borderRadius: BorderRadius.circular(pixelSize * 4),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      item.customIcon ??
-                          Icon(
-                            item.icon,
-                            size: iconSize,
-                            color: isActive ? activeIconColor : inactiveIconColor,
-                          ),
-                      if (showLabels && item.label != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          item.label!,
-                          style: labelStyle ??
-                              TextStyle(
-                                fontSize: 10,
-                                color: isActive ? activeIconColor : inactiveIconColor,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // Active highlight with pixelated corners
+                        if (isActive)
+                          CustomPaint(
+                            painter: _PixelHighlightPainter(
+                              color: activeHighlightColor,
+                              pixelSize: pixelSize,
+                              glowColor: showActiveGlow
+                                  ? activeIconColor.withValues(alpha: 0.3)
+                                  : null,
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: pixelSize * 5,
+                                vertical: pixelSize * 3,
                               ),
-                        ),
+                              child: item.customIcon ??
+                                  Icon(
+                                    item.icon,
+                                    size: iconSize,
+                                    color: activeIconColor,
+                                  ),
+                            ),
+                          )
+                        else
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: pixelSize * 5,
+                              vertical: pixelSize * 3,
+                            ),
+                            child: item.customIcon ??
+                                Icon(
+                                  item.icon,
+                                  size: iconSize,
+                                  color: inactiveIconColor,
+                                ),
+                          ),
+                        // Badge
+                        if (item.badgeCount != null && item.badgeCount! > 0)
+                          Positioned(
+                            right: 0,
+                            top: -4,
+                            child: _PixelBadge(
+                              count: item.badgeCount!,
+                              backgroundColor: badgeColor,
+                              textColor: badgeTextColor,
+                              pixelSize: pixelSize,
+                            ),
+                          ),
                       ],
+                    ),
+                    if (showLabels && item.label != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        item.label!,
+                        style: labelStyle ??
+                            TextStyle(
+                              fontSize: 10,
+                              color: isActive ? activeIconColor : inactiveIconColor,
+                            ),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               );
             }).toList(),
-          ),
-        ),
+      ),
+    );
+
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: horizontalMargin),
+      height: showLabels ? height + 20 : height,
+      child: ClipPath(
+        clipper: useSteppedCorners
+            ? _PixelBarClipper(pixelSize: pixelSize)
+            : null,
+        child: useBlur
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+                child: CustomPaint(
+                  painter: _PixelBottomBarPainter(
+                    backgroundColor: backgroundColor.withValues(alpha: 0.7),
+                    gradient: gradient,
+                    borderColor: borderColor,
+                    pixelSize: pixelSize,
+                    useSteppedCorners: useSteppedCorners,
+                  ),
+                  child: content,
+                ),
+              )
+            : CustomPaint(
+                painter: _PixelBottomBarPainter(
+                  backgroundColor: backgroundColor,
+                  gradient: gradient,
+                  borderColor: borderColor,
+                  pixelSize: pixelSize,
+                  useSteppedCorners: useSteppedCorners,
+                ),
+                child: content,
+              ),
       ),
     );
   }

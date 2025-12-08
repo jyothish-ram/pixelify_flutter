@@ -1332,6 +1332,7 @@ class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
   int _currentIndex = 0;
   bool _useSteppedCorners = true;
   bool _showGlow = false;
+  bool _useBlur = false;
 
   @override
   Widget build(BuildContext context) {
@@ -1353,6 +1354,20 @@ class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
       ),
       body: Stack(
         children: [
+          // Background gradient for blur effect demo
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFF1A1D2E),
+                  Color(0xFF2D3250),
+                  Color(0xFF424769),
+                ],
+              ),
+            ),
+          ),
           // Content area
           Padding(
             padding: const EdgeInsets.all(16),
@@ -1382,6 +1397,18 @@ class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Text('BLUR EFFECT:', style: pixelFont),
+                    const SizedBox(width: 16),
+                    PixelToggle(
+                      value: _useBlur,
+                      onChanged: (v) => setState(() => _useBlur = v),
+                      onColor: Colors.cyanAccent,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 32),
                 Text('SELECTED: ${_getPageName(_currentIndex)}', style: pixelFont),
                 const SizedBox(height: 32),
@@ -1407,15 +1434,17 @@ class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
               icons: const [
                 Icons.home_outlined,
                 Icons.search,
-                Icons.grid_view,
+                Icons.notifications_outlined,
                 Icons.favorite_outline,
                 Icons.person_outline,
               ],
+              badges: const [null, null, 3, 12, null],
               onTap: (index) => setState(() => _currentIndex = index),
               useSteppedCorners: _useSteppedCorners,
               showActiveGlow: _showGlow,
+              useBlur: _useBlur,
               activeIconColor: Colors.cyanAccent,
-              activeCircleColor: const Color(0xFF3D4155),
+              activeHighlightColor: const Color(0xFF3D4155),
               borderColor: const Color(0xFF4A4E65),
             ),
           ),
@@ -1431,7 +1460,7 @@ class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
       case 1:
         return 'SEARCH';
       case 2:
-        return 'GRID';
+        return 'ALERTS';
       case 3:
         return 'FAVORITES';
       case 4:
