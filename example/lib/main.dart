@@ -1333,6 +1333,7 @@ class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
   bool _useSteppedCorners = true;
   bool _showGlow = false;
   bool _useBlur = false;
+  bool _useUnderline = false;
 
   @override
   Widget build(BuildContext context) {
@@ -1409,6 +1410,18 @@ class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Text('RED UNDERLINE:', style: pixelFont),
+                    const SizedBox(width: 16),
+                    PixelToggle(
+                      value: _useUnderline,
+                      onChanged: (v) => setState(() => _useUnderline = v),
+                      onColor: Colors.redAccent,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 32),
                 Text('SELECTED: ${_getPageName(_currentIndex)}', style: pixelFont),
                 const SizedBox(height: 32),
@@ -1443,9 +1456,13 @@ class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
               useSteppedCorners: _useSteppedCorners,
               showActiveGlow: _showGlow,
               useBlur: _useBlur,
-              activeIconColor: Colors.cyanAccent,
+              activeIconColor: _useUnderline ? Colors.redAccent : Colors.cyanAccent,
               activeHighlightColor: const Color(0xFF3D4155),
               borderColor: const Color(0xFF4A4E65),
+              indicatorStyle: _useUnderline
+                  ? PixelBottomBarIndicatorStyle.underline
+                  : PixelBottomBarIndicatorStyle.highlight,
+              activeIndicatorColor: Colors.redAccent,
             ),
           ),
         ],

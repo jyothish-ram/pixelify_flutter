@@ -2,6 +2,14 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+/// Indicator style for the active icon in PixelBottomBar.
+enum PixelBottomBarIndicatorStyle {
+  /// Shows a highlighted background behind the active icon.
+  highlight,
+  /// Shows a line under the active icon instead of highlight.
+  underline,
+}
+
 /// A pixelated bottom navigation bar with stepped corners and retro styling.
 class PixelBottomBar extends StatelessWidget {
   /// The currently selected icon index.
@@ -58,11 +66,15 @@ class PixelBottomBar extends StatelessWidget {
   /// Badge text color.
   final Color badgeTextColor;
 
-  /// Whether to show indicator line under active icon.
+  /// Whether to show indicator line under active icon (in addition to highlight).
   final bool showActiveIndicator;
 
   /// Active indicator color.
   final Color activeIndicatorColor;
+
+  /// Style of active indicator: 'highlight' shows background behind icon,
+  /// 'underline' shows line under icon instead of highlight.
+  final PixelBottomBarIndicatorStyle indicatorStyle;
 
   /// Whether to use translucent blur effect.
   final bool useBlur;
@@ -92,6 +104,7 @@ class PixelBottomBar extends StatelessWidget {
     this.badgeTextColor = Colors.white,
     this.showActiveIndicator = false,
     this.activeIndicatorColor = const Color(0xFFE53935),
+    this.indicatorStyle = PixelBottomBarIndicatorStyle.highlight,
     this.useBlur = false,
     this.blurSigma = 10.0,
   });
@@ -119,8 +132,8 @@ class PixelBottomBar extends StatelessWidget {
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        // Active highlight with pixelated corners
-                        if (isActive)
+                        // Active highlight with pixelated corners (only for highlight style)
+                        if (isActive && indicatorStyle == PixelBottomBarIndicatorStyle.highlight)
                           CustomPaint(
                             painter: _PixelHighlightPainter(
                               color: activeHighlightColor,
@@ -150,7 +163,7 @@ class PixelBottomBar extends StatelessWidget {
                             child: Icon(
                               icon,
                               size: iconSize,
-                              color: inactiveIconColor,
+                              color: isActive ? activeIconColor : inactiveIconColor,
                             ),
                           ),
                         // Badge
@@ -167,11 +180,11 @@ class PixelBottomBar extends StatelessWidget {
                           ),
                       ],
                     ),
-                    // Active indicator line
-                    if (showActiveIndicator && isActive)
+                    // Active indicator line (for underline style or showActiveIndicator)
+                    if ((indicatorStyle == PixelBottomBarIndicatorStyle.underline || showActiveIndicator) && isActive)
                       Container(
                         margin: const EdgeInsets.only(top: 4),
-                        width: iconSize,
+                        width: iconSize + pixelSize * 4,
                         height: pixelSize,
                         color: activeIndicatorColor,
                       ),
@@ -231,24 +244,41 @@ class _PixelBarClipper extends CustomClipper<Path> {
     final h = size.height;
     const int steps = 4;
 
+    // TRUE pixel art staircase - horizontal then vertical for each step
     final path = Path();
     path.moveTo(p * steps, 0);
     path.lineTo(w - p * steps, 0);
+
+    // Top-right corner
     for (int i = 0; i < steps; i++) {
-      path.lineTo(w - p * (steps - i - 1), p * (i + 1));
+      path.lineTo(w - p * (steps - 1 - i), p * i);
+      path.lineTo(w - p * (steps - 1 - i), p * (i + 1));
     }
+
     path.lineTo(w, h - p * steps);
+
+    // Bottom-right corner
     for (int i = 0; i < steps; i++) {
-      path.lineTo(w - p * (i + 1), h - p * (steps - i - 1));
+      path.lineTo(w - p * i, h - p * (steps - 1 - i));
+      path.lineTo(w - p * (i + 1), h - p * (steps - 1 - i));
     }
+
     path.lineTo(p * steps, h);
+
+    // Bottom-left corner
     for (int i = 0; i < steps; i++) {
-      path.lineTo(p * (steps - i - 1), h - p * (i + 1));
+      path.lineTo(p * (steps - 1 - i), h - p * i);
+      path.lineTo(p * (steps - 1 - i), h - p * (i + 1));
     }
+
     path.lineTo(0, p * steps);
+
+    // Top-left corner
     for (int i = 0; i < steps; i++) {
-      path.lineTo(p * (i + 1), p * (steps - i - 1));
+      path.lineTo(p * i, p * (steps - 1 - i));
+      path.lineTo(p * (i + 1), p * (steps - 1 - i));
     }
+
     path.close();
     return path;
   }
@@ -372,39 +402,49 @@ class _PixelHighlightPainter extends CustomPainter {
 
     final paint = Paint()..color = color;
 
-    // Create stepped corner path for highlight
+    // Create stepped corner path for highlight - TRUE pixel art staircase style
+    // Each step is horizontal then vertical (or vice versa) - no diagonals!
     final path = Path();
+    const int steps = 2; // Smaller steps for highlight
 
     // Start top-left after corner steps
-    path.moveTo(p * 2, 0);
+    path.moveTo(p * steps, 0);
 
     // Top edge
-    path.lineTo(w - p * 2, 0);
+    path.lineTo(w - p * steps, 0);
 
-    // Top-right corner (2 steps)
-    path.lineTo(w - p, p);
-    path.lineTo(w, p * 2);
+    // Top-right corner - staircase down
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(w - p * (steps - 1 - i), p * i);
+      path.lineTo(w - p * (steps - 1 - i), p * (i + 1));
+    }
 
     // Right edge
-    path.lineTo(w, h - p * 2);
+    path.lineTo(w, h - p * steps);
 
-    // Bottom-right corner (2 steps)
-    path.lineTo(w - p, h - p);
-    path.lineTo(w - p * 2, h);
+    // Bottom-right corner - staircase left
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(w - p * i, h - p * (steps - 1 - i));
+      path.lineTo(w - p * (i + 1), h - p * (steps - 1 - i));
+    }
 
     // Bottom edge
-    path.lineTo(p * 2, h);
+    path.lineTo(p * steps, h);
 
-    // Bottom-left corner (2 steps)
-    path.lineTo(p, h - p);
-    path.lineTo(0, h - p * 2);
+    // Bottom-left corner - staircase up
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(p * (steps - 1 - i), h - p * i);
+      path.lineTo(p * (steps - 1 - i), h - p * (i + 1));
+    }
 
     // Left edge
-    path.lineTo(0, p * 2);
+    path.lineTo(0, p * steps);
 
-    // Top-left corner (2 steps)
-    path.lineTo(p, p);
-    path.lineTo(p * 2, 0);
+    // Top-left corner - staircase right
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(p * i, p * (steps - 1 - i));
+      path.lineTo(p * (i + 1), p * (steps - 1 - i));
+    }
 
     path.close();
 
@@ -489,7 +529,8 @@ class _PixelBottomBarPainter extends CustomPainter {
     // Fixed number of steps for consistent pixel look
     const int steps = 4;
 
-    // Create the stepped path - true pixel art style
+    // Create the stepped path - TRUE pixel art staircase style
+    // Each step is horizontal then vertical (or vice versa) - no diagonals!
     final path = Path();
 
     // Start from top-left, after stepped corner
@@ -498,33 +539,45 @@ class _PixelBottomBarPainter extends CustomPainter {
     // Top edge
     path.lineTo(w - p * steps, 0);
 
-    // Top-right corner - diagonal pixel steps
+    // Top-right corner - staircase down (horizontal right, then vertical down)
     for (int i = 0; i < steps; i++) {
-      path.lineTo(w - p * (steps - i - 1), p * (i + 1));
+      // Horizontal step right
+      path.lineTo(w - p * (steps - 1 - i), p * i);
+      // Vertical step down
+      path.lineTo(w - p * (steps - 1 - i), p * (i + 1));
     }
 
     // Right edge
     path.lineTo(w, h - p * steps);
 
-    // Bottom-right corner - diagonal pixel steps
+    // Bottom-right corner - staircase left (vertical down, then horizontal left)
     for (int i = 0; i < steps; i++) {
-      path.lineTo(w - p * (i + 1), h - p * (steps - i - 1));
+      // Vertical step down
+      path.lineTo(w - p * i, h - p * (steps - 1 - i));
+      // Horizontal step left
+      path.lineTo(w - p * (i + 1), h - p * (steps - 1 - i));
     }
 
     // Bottom edge
     path.lineTo(p * steps, h);
 
-    // Bottom-left corner - diagonal pixel steps
+    // Bottom-left corner - staircase up (horizontal left, then vertical up)
     for (int i = 0; i < steps; i++) {
-      path.lineTo(p * (steps - i - 1), h - p * (i + 1));
+      // Horizontal step left
+      path.lineTo(p * (steps - 1 - i), h - p * i);
+      // Vertical step up
+      path.lineTo(p * (steps - 1 - i), h - p * (i + 1));
     }
 
     // Left edge
     path.lineTo(0, p * steps);
 
-    // Top-left corner - diagonal pixel steps
+    // Top-left corner - staircase right (vertical up, then horizontal right)
     for (int i = 0; i < steps; i++) {
-      path.lineTo(p * (i + 1), p * (steps - i - 1));
+      // Vertical step up
+      path.lineTo(p * i, p * (steps - 1 - i));
+      // Horizontal step right
+      path.lineTo(p * (i + 1), p * (steps - 1 - i));
     }
 
     path.close();
@@ -644,6 +697,13 @@ class PixelBottomBarAdvanced extends StatelessWidget {
   /// Blur intensity (sigma) when useBlur is true.
   final double blurSigma;
 
+  /// Style of active indicator: 'highlight' shows background behind icon,
+  /// 'underline' shows line under icon instead of highlight.
+  final PixelBottomBarIndicatorStyle indicatorStyle;
+
+  /// Active indicator color for underline style.
+  final Color activeIndicatorColor;
+
   const PixelBottomBarAdvanced({
     super.key,
     required this.currentIndex,
@@ -667,6 +727,8 @@ class PixelBottomBarAdvanced extends StatelessWidget {
     this.showActiveGlow = false,
     this.useBlur = false,
     this.blurSigma = 10.0,
+    this.indicatorStyle = PixelBottomBarIndicatorStyle.highlight,
+    this.activeIndicatorColor = const Color(0xFFE53935),
   });
 
   @override
@@ -690,8 +752,8 @@ class PixelBottomBarAdvanced extends StatelessWidget {
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        // Active highlight with pixelated corners
-                        if (isActive)
+                        // Active highlight with pixelated corners (only for highlight style)
+                        if (isActive && indicatorStyle == PixelBottomBarIndicatorStyle.highlight)
                           CustomPaint(
                             painter: _PixelHighlightPainter(
                               color: activeHighlightColor,
@@ -723,7 +785,7 @@ class PixelBottomBarAdvanced extends StatelessWidget {
                                 Icon(
                                   item.icon,
                                   size: iconSize,
-                                  color: inactiveIconColor,
+                                  color: isActive ? activeIconColor : inactiveIconColor,
                                 ),
                           ),
                         // Badge
@@ -740,6 +802,14 @@ class PixelBottomBarAdvanced extends StatelessWidget {
                           ),
                       ],
                     ),
+                    // Active indicator line (for underline style)
+                    if (indicatorStyle == PixelBottomBarIndicatorStyle.underline && isActive)
+                      Container(
+                        margin: const EdgeInsets.only(top: 4),
+                        width: iconSize + pixelSize * 4,
+                        height: pixelSize,
+                        color: activeIndicatorColor,
+                      ),
                     if (showLabels && item.label != null) ...[
                       const SizedBox(height: 4),
                       Text(
