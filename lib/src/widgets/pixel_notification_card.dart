@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 ///
 /// Features:
 /// - Pixel-perfect raised border style
+/// - Optional stepped pixel border (like PixelButton)
 /// - Optional avatar with pixel border
 /// - Title and action text in pixel font
 /// - Customizable colors and sizes
@@ -31,6 +32,12 @@ class PixelNotificationCard extends StatefulWidget {
   final double avatarSize;
   final bool enablePressAnimation;
 
+  /// Use stepped pixel border style (like PixelButton) instead of raised border
+  final bool useSteppedBorder;
+
+  /// Pixel size for stepped border (only used when useSteppedBorder is true)
+  final double pixelSize;
+
   const PixelNotificationCard({
     super.key,
     required this.title,
@@ -52,6 +59,8 @@ class PixelNotificationCard extends StatefulWidget {
     this.showScanlines = false,
     this.avatarSize = 44,
     this.enablePressAnimation = true,
+    this.useSteppedBorder = false,
+    this.pixelSize = 2.0,
   });
 
   @override
@@ -60,6 +69,16 @@ class PixelNotificationCard extends StatefulWidget {
 
 class _PixelNotificationCardState extends State<PixelNotificationCard> {
   bool _isPressed = false;
+
+  Color get _borderLight {
+    final hsl = HSLColor.fromColor(widget.backgroundColor);
+    return hsl.withLightness((hsl.lightness + 0.2).clamp(0.0, 1.0)).toColor();
+  }
+
+  Color get _borderShadow {
+    final hsl = HSLColor.fromColor(widget.backgroundColor);
+    return hsl.withLightness((hsl.lightness - 0.2).clamp(0.0, 1.0)).toColor();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +100,10 @@ class _PixelNotificationCardState extends State<PixelNotificationCard> {
           height: 1.2,
         );
 
+    final contentPadding = widget.useSteppedBorder
+        ? widget.padding.add(EdgeInsets.all(widget.pixelSize * 3))
+        : widget.padding.add(EdgeInsets.all(widget.borderWidth));
+
     return GestureDetector(
       onTapDown: widget.onTap != null && widget.enablePressAnimation
           ? (_) => setState(() => _isPressed = true)
@@ -100,18 +123,26 @@ class _PixelNotificationCardState extends State<PixelNotificationCard> {
         height: widget.height,
         transform: _isPressed ? Matrix4.translationValues(1, 1, 0) : Matrix4.identity(),
         child: CustomPaint(
-          painter: _PixelBorderPainter(
-            backgroundColor: widget.backgroundColor,
-            borderColor: widget.borderColor,
-            highlightColor: widget.highlightColor,
-            shadowColor: widget.shadowColor,
-            borderWidth: widget.borderWidth,
-            isPressed: _isPressed,
-          ),
+          painter: widget.useSteppedBorder
+              ? _SteppedPixelBorderPainter(
+                  backgroundColor: widget.backgroundColor,
+                  borderColor: widget.borderColor,
+                  borderLight: _borderLight,
+                  borderShadow: _borderShadow,
+                  pixelSize: widget.pixelSize,
+                )
+              : _PixelBorderPainter(
+                  backgroundColor: widget.backgroundColor,
+                  borderColor: widget.borderColor,
+                  highlightColor: widget.highlightColor,
+                  shadowColor: widget.shadowColor,
+                  borderWidth: widget.borderWidth,
+                  isPressed: _isPressed,
+                ),
           child: Stack(
             children: [
               Padding(
-                padding: widget.padding.add(EdgeInsets.all(widget.borderWidth)),
+                padding: contentPadding,
                 child: Row(
                   children: [
                     if (widget.avatar != null) ...[
@@ -282,6 +313,91 @@ class _PixelBorderPainter extends CustomPainter {
         oldDelegate.shadowColor != shadowColor ||
         oldDelegate.borderWidth != borderWidth ||
         oldDelegate.isPressed != isPressed;
+  }
+}
+
+/// Custom painter for stepped pixel border (like PixelButton)
+class _SteppedPixelBorderPainter extends CustomPainter {
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color borderLight;
+  final Color borderShadow;
+  final double pixelSize;
+
+  _SteppedPixelBorderPainter({
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.borderLight,
+    required this.borderShadow,
+    required this.pixelSize,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double p = pixelSize;
+    final double w = size.width;
+    final double h = size.height;
+
+    void drawPixel(double x, double y, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x, y, p, p),
+        Paint()..color = color,
+      );
+    }
+
+    void drawHLine(double x1, double x2, double y, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x1, y, x2 - x1, p),
+        Paint()..color = color,
+      );
+    }
+
+    void drawVLine(double x, double y1, double y2, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x, y1, p, y2 - y1),
+        Paint()..color = color,
+      );
+    }
+
+    // === BORDER 1: Outer border with stepped corners ===
+    drawHLine(p * 2, w - p * 2, 0, borderColor);
+    drawHLine(p * 2, w - p * 2, h - p, borderColor);
+    drawVLine(0, p * 2, h - p * 2, borderColor);
+    drawVLine(w - p, p * 2, h - p * 2, borderColor);
+
+    // Corner pixels for stepped effect
+    drawPixel(p, p, borderColor);
+    drawPixel(w - p * 2, p, borderColor);
+    drawPixel(p, h - p * 2, borderColor);
+    drawPixel(w - p * 2, h - p * 2, borderColor);
+
+    // === BORDER 2: Inner border with 3D bevel ===
+    drawHLine(p * 2, w - p * 2, p, borderLight);
+    drawVLine(p, p * 2, h - p * 2, borderLight);
+    drawHLine(p * 2, w - p * 2, h - p * 2, borderShadow);
+    drawVLine(w - p * 2, p * 2, h - p * 2, borderShadow);
+
+    // Inner corner pixels for bevel
+    drawPixel(p, p, borderLight);
+    drawPixel(w - p * 2, p, borderLight);
+    drawPixel(p, h - p * 2, borderShadow);
+    drawPixel(w - p * 2, h - p * 2, borderShadow);
+
+    // === Background fill ===
+    final bgPaint = Paint()..color = backgroundColor;
+    canvas.drawRect(
+      Rect.fromLTWH(p * 2, p * 2, w - p * 4, h - p * 4),
+      bgPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SteppedPixelBorderPainter oldDelegate) {
+    return oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.borderColor != borderColor ||
+        oldDelegate.borderLight != borderLight ||
+        oldDelegate.borderShadow != borderShadow ||
+        oldDelegate.pixelSize != pixelSize;
   }
 }
 

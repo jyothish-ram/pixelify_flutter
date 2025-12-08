@@ -256,6 +256,241 @@ class _ScanlinePainter extends CustomPainter {
   bool shouldRepaint(covariant _ScanlinePainter oldDelegate) => false;
 }
 
+/// Vertical pixel progress bar with stepped pixel border style
+class PixelVerticalProgressBar extends StatefulWidget {
+  final double progress; // 0.0 to 1.0
+  final double width;
+  final double height;
+  final Color fillColor;
+  final Color backgroundColor;
+  final Color borderColor;
+  final double pixelSize;
+  final bool showGlow;
+  final Duration fillAnimationDuration;
+  final int? segments;
+
+  const PixelVerticalProgressBar({
+    Key? key,
+    required this.progress,
+    this.width = 24,
+    this.height = 150,
+    this.fillColor = Colors.cyanAccent,
+    this.backgroundColor = const Color(0xFF2A2D3A),
+    this.borderColor = Colors.cyanAccent,
+    this.pixelSize = 2.0,
+    this.showGlow = false,
+    this.fillAnimationDuration = const Duration(milliseconds: 500),
+    this.segments,
+  }) : super(key: key);
+
+  @override
+  _PixelVerticalProgressBarState createState() => _PixelVerticalProgressBarState();
+}
+
+class _PixelVerticalProgressBarState extends State<PixelVerticalProgressBar>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _animationController;
+  late Animation<double> _animation;
+  double _oldProgress = 0.0;
+
+  Color get _borderLight {
+    final hsl = HSLColor.fromColor(widget.backgroundColor);
+    return hsl.withLightness((hsl.lightness + 0.15).clamp(0.0, 1.0)).toColor();
+  }
+
+  Color get _borderShadow {
+    final hsl = HSLColor.fromColor(widget.backgroundColor);
+    return hsl.withLightness((hsl.lightness - 0.15).clamp(0.0, 1.0)).toColor();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _oldProgress = widget.progress;
+    _animationController = AnimationController(
+      vsync: this,
+      duration: widget.fillAnimationDuration,
+    );
+    _animation = Tween<double>(begin: _oldProgress, end: widget.progress)
+        .animate(CurvedAnimation(parent: _animationController, curve: Curves.easeInOut))
+      ..addListener(() {
+        setState(() {});
+      });
+    _animationController.forward();
+  }
+
+  @override
+  void didUpdateWidget(PixelVerticalProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.progress != oldWidget.progress) {
+      _oldProgress = _animation.value;
+      _animationController.duration = widget.fillAnimationDuration;
+      _animation = Tween<double>(begin: _oldProgress, end: widget.progress)
+          .animate(CurvedAnimation(parent: _animationController, curve: Curves.easeInOut))
+        ..addListener(() {
+          setState(() {});
+        });
+      _animationController.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar = SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: CustomPaint(
+        painter: _PixelVerticalProgressBarPainter(
+          progress: _animation.value,
+          fillColor: widget.fillColor,
+          backgroundColor: widget.backgroundColor,
+          borderColor: widget.borderColor,
+          borderLight: _borderLight,
+          borderShadow: _borderShadow,
+          pixelSize: widget.pixelSize,
+          segments: widget.segments,
+        ),
+      ),
+    );
+
+    if (widget.showGlow) {
+      bar = Container(
+        decoration: BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: widget.fillColor.withOpacity(0.4),
+              blurRadius: 8,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+        child: bar,
+      );
+    }
+
+    return bar;
+  }
+}
+
+class _PixelVerticalProgressBarPainter extends CustomPainter {
+  final double progress;
+  final Color fillColor;
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color borderLight;
+  final Color borderShadow;
+  final double pixelSize;
+  final int? segments;
+
+  _PixelVerticalProgressBarPainter({
+    required this.progress,
+    required this.fillColor,
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.borderLight,
+    required this.borderShadow,
+    required this.pixelSize,
+    this.segments,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double p = pixelSize;
+    final double w = size.width;
+    final double h = size.height;
+
+    void drawPixel(double x, double y, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x, y, p, p),
+        Paint()..color = color,
+      );
+    }
+
+    void drawHLine(double x1, double x2, double y, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x1, y, x2 - x1, p),
+        Paint()..color = color,
+      );
+    }
+
+    void drawVLine(double x, double y1, double y2, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x, y1, p, y2 - y1),
+        Paint()..color = color,
+      );
+    }
+
+    // === BORDER 1: Outer border with stepped corners ===
+    drawHLine(p * 2, w - p * 2, 0, borderColor);
+    drawHLine(p * 2, w - p * 2, h - p, borderColor);
+    drawVLine(0, p * 2, h - p * 2, borderColor);
+    drawVLine(w - p, p * 2, h - p * 2, borderColor);
+
+    // Corner pixels for stepped effect
+    drawPixel(p, p, borderColor);
+    drawPixel(w - p * 2, p, borderColor);
+    drawPixel(p, h - p * 2, borderColor);
+    drawPixel(w - p * 2, h - p * 2, borderColor);
+
+    // === BORDER 2: Inner border with 3D bevel ===
+    drawHLine(p * 2, w - p * 2, p, borderLight);
+    drawVLine(p, p * 2, h - p * 2, borderLight);
+    drawHLine(p * 2, w - p * 2, h - p * 2, borderShadow);
+    drawVLine(w - p * 2, p * 2, h - p * 2, borderShadow);
+
+    // Inner corner pixels for bevel
+    drawPixel(p, p, borderLight);
+    drawPixel(w - p * 2, p, borderLight);
+    drawPixel(p, h - p * 2, borderShadow);
+    drawPixel(w - p * 2, h - p * 2, borderShadow);
+
+    // === Background fill ===
+    final bgPaint = Paint()..color = backgroundColor;
+    canvas.drawRect(
+      Rect.fromLTWH(p * 2, p * 2, w - p * 4, h - p * 4),
+      bgPaint,
+    );
+
+    // === Progress fill (from bottom) ===
+    final trackInnerHeight = h - p * 4;
+    final fillHeight = trackInnerHeight * progress.clamp(0.0, 1.0);
+    if (fillHeight > 0) {
+      final fillPaint = Paint()..color = fillColor;
+      canvas.drawRect(
+        Rect.fromLTWH(p * 2, h - p * 2 - fillHeight, w - p * 4, fillHeight),
+        fillPaint,
+      );
+    }
+
+    // === Draw segment lines if segments set ===
+    if (segments != null && segments! > 1) {
+      final segmentPaint = Paint()..color = borderShadow;
+      final segmentHeight = trackInnerHeight / segments!;
+      for (int i = 1; i < segments!; i++) {
+        final y = p * 2 + i * segmentHeight;
+        canvas.drawRect(
+          Rect.fromLTWH(p * 2, y - 1, w - p * 4, 2),
+          segmentPaint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PixelVerticalProgressBarPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.fillColor != fillColor ||
+        oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.borderColor != borderColor;
+  }
+}
+
 
 
 // usage

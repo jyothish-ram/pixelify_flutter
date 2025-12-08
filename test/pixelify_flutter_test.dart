@@ -490,6 +490,147 @@ void main() {
     });
   });
 
+  group('PixelBorderSlider', () {
+    testWidgets('renders with initial value', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PixelBorderSlider(
+              value: 0.5,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(PixelBorderSlider), findsOneWidget);
+    });
+
+    testWidgets('calls onChanged on drag', (tester) async {
+      double value = 0.5;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 300,
+                child: PixelBorderSlider(
+                  value: value,
+                  onChanged: (v) => value = v,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.drag(find.byType(PixelBorderSlider), const Offset(50, 0));
+      await tester.pumpAndSettle();
+
+      expect(value, isNot(0.5));
+    });
+
+    testWidgets('applies custom colors', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PixelBorderSlider(
+              value: 0.5,
+              onChanged: (_) {},
+              activeColor: Colors.red,
+              borderColor: Colors.blue,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(PixelBorderSlider), findsOneWidget);
+    });
+  });
+
+  group('PixelVerticalSlider', () {
+    testWidgets('renders with initial value', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              height: 200,
+              child: PixelVerticalSlider(
+                value: 0.5,
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(PixelVerticalSlider), findsOneWidget);
+    });
+
+    testWidgets('calls onChanged on vertical drag', (tester) async {
+      double value = 0.5;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                height: 200,
+                child: PixelVerticalSlider(
+                  value: value,
+                  onChanged: (v) => value = v,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.drag(find.byType(PixelVerticalSlider), const Offset(0, -50));
+      await tester.pumpAndSettle();
+
+      expect(value, isNot(0.5));
+    });
+
+    testWidgets('applies custom colors', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              height: 200,
+              child: PixelVerticalSlider(
+                value: 0.5,
+                onChanged: (_) {},
+                activeColor: Colors.green,
+                borderColor: Colors.purple,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(PixelVerticalSlider), findsOneWidget);
+    });
+
+    testWidgets('supports divisions', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              height: 200,
+              child: PixelVerticalSlider(
+                value: 0.5,
+                onChanged: (_) {},
+                divisions: 5,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(PixelVerticalSlider), findsOneWidget);
+    });
+  });
+
   group('PixelToggle', () {
     testWidgets('renders with initial value', (tester) async {
       await tester.pumpWidget(

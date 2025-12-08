@@ -63,34 +63,188 @@ class ComponentListPage extends StatelessWidget {
         ),
         centerTitle: true,
       ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: components.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 8),
-        itemBuilder: (context, index) {
-          final item = components[index];
-          return ListTile(
-            tileColor: const Color(0xFF2A2D3A),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4),
-              side: const BorderSide(color: Color(0xFF3D4155), width: 2),
+      body: Stack(
+        children: [
+          // Grit background
+          Positioned.fill(
+            child: PixelPanel(
+              width: double.infinity,
+              height: double.infinity,
+              style: PixelPanelStyle.grit,
+              borderThickness: 0,
+              child: const SizedBox.expand(),
             ),
-            title: Text(
-              item.name,
-              style: GoogleFonts.pressStart2p(
-                fontSize: 10,
-                color: Colors.white,
-              ),
-            ),
-            trailing: const Icon(Icons.chevron_right, color: Colors.cyanAccent),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => item.page),
-            ),
-          );
-        },
+          ),
+          // List content
+          ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: components.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final item = components[index];
+              return _PixelListTile(
+                title: item.name,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => item.page),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
+  }
+}
+
+/// Pixel-perfect stepped corner list tile
+class _PixelListTile extends StatefulWidget {
+  final String title;
+  final VoidCallback? onTap;
+
+  const _PixelListTile({
+    required this.title,
+    this.onTap,
+  });
+
+  @override
+  State<_PixelListTile> createState() => _PixelListTileState();
+}
+
+class _PixelListTileState extends State<_PixelListTile> {
+  bool _isPressed = false;
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _isPressed = true),
+        onTapUp: (_) {
+          setState(() => _isPressed = false);
+          widget.onTap?.call();
+        },
+        onTapCancel: () => setState(() => _isPressed = false),
+        child: CustomPaint(
+          painter: _PixelTilePainter(
+            backgroundColor: _isPressed
+                ? const Color(0xFF1A1C24)
+                : _isHovered
+                    ? const Color(0xFF353848)
+                    : const Color(0xFF2A2D3A),
+            borderColor: const Color(0xFF3D4155),
+            highlightColor: const Color(0xFF4A4E65),
+            shadowColor: const Color(0xFF1A1C24),
+            pixelSize: 2.0,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    style: GoogleFonts.pressStart2p(
+                      fontSize: 10,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.cyanAccent, size: 20),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pixel-perfect stepped corner painter for list tiles
+class _PixelTilePainter extends CustomPainter {
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color highlightColor;
+  final Color shadowColor;
+  final double pixelSize;
+
+  _PixelTilePainter({
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.highlightColor,
+    required this.shadowColor,
+    required this.pixelSize,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double p = pixelSize;
+    final double w = size.width;
+    final double h = size.height;
+
+    void drawPixel(double x, double y, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x, y, p, p),
+        Paint()..color = color,
+      );
+    }
+
+    void drawHLine(double x1, double x2, double y, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x1, y, x2 - x1, p),
+        Paint()..color = color,
+      );
+    }
+
+    void drawVLine(double x, double y1, double y2, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x, y1, p, y2 - y1),
+        Paint()..color = color,
+      );
+    }
+
+    // === BORDER 1: Outer border with stepped corners ===
+    drawHLine(p * 2, w - p * 2, 0, borderColor);
+    drawHLine(p * 2, w - p * 2, h - p, borderColor);
+    drawVLine(0, p * 2, h - p * 2, borderColor);
+    drawVLine(w - p, p * 2, h - p * 2, borderColor);
+
+    // Corner pixels for stepped effect
+    drawPixel(p, p, borderColor);
+    drawPixel(w - p * 2, p, borderColor);
+    drawPixel(p, h - p * 2, borderColor);
+    drawPixel(w - p * 2, h - p * 2, borderColor);
+
+    // === BORDER 2: Inner border with 3D bevel ===
+    drawHLine(p * 2, w - p * 2, p, highlightColor);
+    drawVLine(p, p * 2, h - p * 2, highlightColor);
+    drawHLine(p * 2, w - p * 2, h - p * 2, shadowColor);
+    drawVLine(w - p * 2, p * 2, h - p * 2, shadowColor);
+
+    // Inner corner pixels for bevel
+    drawPixel(p, p, highlightColor);
+    drawPixel(w - p * 2, p, highlightColor);
+    drawPixel(p, h - p * 2, shadowColor);
+    drawPixel(w - p * 2, h - p * 2, shadowColor);
+
+    // === Background fill ===
+    final bgPaint = Paint()..color = backgroundColor;
+    canvas.drawRect(
+      Rect.fromLTWH(p * 2, p * 2, w - p * 4, h - p * 4),
+      bgPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PixelTilePainter oldDelegate) {
+    return oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.borderColor != borderColor ||
+        oldDelegate.highlightColor != highlightColor ||
+        oldDelegate.shadowColor != shadowColor ||
+        oldDelegate.pixelSize != pixelSize;
   }
 }
 
@@ -139,65 +293,97 @@ class ComponentDemoPage extends StatelessWidget {
 
 // ============== Individual Component Pages ==============
 
-class PixelButtonPage extends StatelessWidget {
+class PixelButtonPage extends StatefulWidget {
   const PixelButtonPage({super.key});
+
+  @override
+  State<PixelButtonPage> createState() => _PixelButtonPageState();
+}
+
+class _PixelButtonPageState extends State<PixelButtonPage> {
+  bool _useSteppedCorners = true;
 
   @override
   Widget build(BuildContext context) {
     final pixelFont = GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white);
     return ComponentDemoPage(
       title: 'PixelButton',
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 16,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PixelButton(
-            label: 'DEFAULT',
-            textStyle: pixelFont,
-            onPressed: () {},
+          Row(
+            children: [
+              Text('STEPPED CORNERS:', style: pixelFont),
+              const SizedBox(width: 16),
+              PixelToggle(
+                value: _useSteppedCorners,
+                onChanged: (v) => setState(() => _useSteppedCorners = v),
+                onColor: Colors.cyanAccent,
+              ),
+            ],
           ),
-          PixelButton(
-            label: 'CYAN OUTLINE',
-            textStyle: pixelFont,
-            onPressed: () {},
-            borderDark: Colors.cyanAccent,
-          ),
-          PixelButton(
-            label: 'GREEN BUTTON',
-            textStyle: pixelFont,
-            onPressed: () {},
-            borderDark: Colors.greenAccent,
-            color: const Color(0xFF1A3A2A),
-            hoverColor: const Color(0xFF2A4A3A),
-            pressedColor: const Color(0xFF0A2A1A),
-          ),
-          PixelButton(
-            label: 'RED BUTTON',
-            textStyle: pixelFont,
-            onPressed: () {},
-            borderDark: Colors.redAccent,
-            color: const Color(0xFF3A1A1A),
-            hoverColor: const Color(0xFF4A2A2A),
-            pressedColor: const Color(0xFF2A0A0A),
-          ),
-          PixelButton(
-            label: 'DISABLED',
-            textStyle: pixelFont,
-            enabled: false,
-          ),
-          PixelButton(
-            label: 'WITH GLOW',
-            textStyle: pixelFont,
-            onPressed: () {},
-            enableGlowAnimation: true,
-            borderDark: Colors.purpleAccent,
-          ),
-          PixelButton(
-            label: 'WITH SCANLINES',
-            textStyle: pixelFont,
-            onPressed: () {},
-            enableScanlineAnimation: true,
-            borderDark: Colors.amber,
+          const SizedBox(height: 24),
+          Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            children: [
+              PixelButton(
+                label: 'DEFAULT',
+                textStyle: pixelFont,
+                onPressed: () {},
+                useSteppedCorners: _useSteppedCorners,
+              ),
+              PixelButton(
+                label: 'CYAN OUTLINE',
+                textStyle: pixelFont,
+                onPressed: () {},
+                borderDark: Colors.cyanAccent,
+                useSteppedCorners: _useSteppedCorners,
+              ),
+              PixelButton(
+                label: 'GREEN BUTTON',
+                textStyle: pixelFont,
+                onPressed: () {},
+                borderDark: Colors.greenAccent,
+                color: const Color(0xFF1A3A2A),
+                hoverColor: const Color(0xFF2A4A3A),
+                pressedColor: const Color(0xFF0A2A1A),
+                useSteppedCorners: _useSteppedCorners,
+              ),
+              PixelButton(
+                label: 'RED BUTTON',
+                textStyle: pixelFont,
+                onPressed: () {},
+                borderDark: Colors.redAccent,
+                color: const Color(0xFF3A1A1A),
+                hoverColor: const Color(0xFF4A2A2A),
+                pressedColor: const Color(0xFF2A0A0A),
+                useSteppedCorners: _useSteppedCorners,
+              ),
+              PixelButton(
+                label: 'DISABLED',
+                textStyle: pixelFont,
+                enabled: false,
+                useSteppedCorners: _useSteppedCorners,
+              ),
+              PixelButton(
+                label: 'WITH GLOW',
+                textStyle: pixelFont,
+                onPressed: () {},
+                enableGlowAnimation: true,
+                borderDark: Colors.purpleAccent,
+                glowColor: Colors.purpleAccent,
+                useSteppedCorners: _useSteppedCorners,
+              ),
+              PixelButton(
+                label: 'WITH SCANLINES',
+                textStyle: pixelFont,
+                onPressed: () {},
+                enableScanlineAnimation: true,
+                borderDark: Colors.amber,
+                useSteppedCorners: _useSteppedCorners,
+              ),
+            ],
           ),
         ],
       ),
@@ -281,60 +467,153 @@ class PixelTextPage extends StatelessWidget {
   }
 }
 
-class PixelPanelPage extends StatelessWidget {
+class PixelPanelPage extends StatefulWidget {
   const PixelPanelPage({super.key});
+
+  @override
+  State<PixelPanelPage> createState() => _PixelPanelPageState();
+}
+
+class _PixelPanelPageState extends State<PixelPanelPage> {
+  bool _showImageInCRT = true;
 
   @override
   Widget build(BuildContext context) {
     final pixelFont = GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white);
     return ComponentDemoPage(
       title: 'PixelPanel',
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 16,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PixelPanel(
-            width: 180,
-            height: 100,
-            style: PixelPanelStyle.pixelOutline,
-            borderColor: Colors.cyanAccent,
-            child: Center(
-              child: Text('PIXEL\nOUTLINE', style: pixelFont, textAlign: TextAlign.center),
-            ),
-          ),
-          PixelPanel(
-            width: 180,
-            height: 100,
-            style: PixelPanelStyle.glowingBorder,
-            borderColor: Colors.greenAccent,
-            child: Center(
-              child: Text('GLOWING\nBORDER', style: pixelFont, textAlign: TextAlign.center),
-            ),
-          ),
-          PixelPanel(
-            width: 180,
-            height: 100,
-            style: PixelPanelStyle.oldScreenCRT,
-            borderColor: Colors.amber,
-            child: Center(
-              child: Text(
-                'OLD CRT\nSCREEN',
-                style: pixelFont.copyWith(color: Colors.amber),
-                textAlign: TextAlign.center,
+          Text('PANEL STYLES', style: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white54)),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            children: [
+              PixelPanel(
+                width: 180,
+                height: 100,
+                style: PixelPanelStyle.pixelOutline,
+                borderColor: Colors.cyanAccent,
+                child: Center(
+                  child: Text('PIXEL\nOUTLINE', style: pixelFont, textAlign: TextAlign.center),
+                ),
               ),
-            ),
-          ),
-          PixelPanel(
-            width: 180,
-            height: 100,
-            style: PixelPanelStyle.paperGrain,
-            child: Center(
-              child: Text(
-                'PAPER\nGRAIN',
-                style: pixelFont.copyWith(color: Colors.black87),
-                textAlign: TextAlign.center,
+              PixelPanel(
+                width: 180,
+                height: 100,
+                style: PixelPanelStyle.glowingBorder,
+                borderColor: Colors.greenAccent,
+                child: Center(
+                  child: Text('GLOWING\nBORDER', style: pixelFont, textAlign: TextAlign.center),
+                ),
               ),
-            ),
+              PixelPanel(
+                width: 180,
+                height: 100,
+                style: PixelPanelStyle.oldScreenCRT,
+                borderColor: Colors.amber,
+                child: Center(
+                  child: Text(
+                    'OLD CRT\nSCREEN',
+                    style: pixelFont.copyWith(color: Colors.amber),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+              PixelPanel(
+                width: 180,
+                height: 100,
+                style: PixelPanelStyle.paperGrain,
+                child: Center(
+                  child: Text(
+                    'PAPER\nGRAIN',
+                    style: pixelFont.copyWith(color: Colors.black87),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          const Divider(color: Colors.white24),
+          const SizedBox(height: 16),
+          Text('CRT SCREEN WITH IMAGE', style: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white54)),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Text('SHOW IMAGE:', style: pixelFont),
+              const SizedBox(width: 16),
+              PixelToggle(
+                value: _showImageInCRT,
+                onChanged: (v) => setState(() => _showImageInCRT = v),
+                onColor: Colors.amber,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              // Image without CRT overlay
+              Column(
+                children: [
+                  Container(
+                    width: 160,
+                    height: 140,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.amber, width: 2),
+                    ),
+                    child: ClipRRect(
+                      child: Image.asset(
+                        'assets/landscape.jpeg',
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('WITHOUT CRT', style: pixelFont.copyWith(fontSize: 8)),
+                ],
+              ),
+              const SizedBox(width: 24),
+              // Image with CRT overlay
+              Column(
+                children: [
+                  Container(
+                    width: 160,
+                    height: 140,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.cyanAccent, width: 2),
+                    ),
+                    child: Stack(
+                      children: [
+                        // Base image
+                        Positioned.fill(
+                          child: Image.asset(
+                            'assets/landscape.jpeg',
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        // Animated CRT overlay with fuzzy noise during transition
+                        Positioned.fill(
+                          child: AnimatedCRTOverlay(
+                            visible: _showImageInCRT,
+                            duration: const Duration(milliseconds: 600),
+                            scanlineOpacity: 0.25,
+                            scanlineSpacing: 3.0,
+                            noiseIntensity: 0.08,
+                            noisePixelSize: 3.0,
+                            noiseAnimationFps: 20,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('WITH CRT', style: pixelFont.copyWith(fontSize: 8)),
+                ],
+              ),
+            ],
           ),
         ],
       ),
@@ -353,6 +632,11 @@ class _PixelSliderPageState extends State<PixelSliderPage> {
   double _value1 = 0.5;
   double _value2 = 0.3;
   double _value3 = 0.7;
+  double _value4 = 0.6;
+  double _value5 = 0.4;
+  double _valueV1 = 0.7;
+  double _valueV2 = 0.5;
+  double _valueV3 = 0.3;
 
   @override
   Widget build(BuildContext context) {
@@ -395,6 +679,93 @@ class _PixelSliderPageState extends State<PixelSliderPage> {
               activeColor: Colors.greenAccent,
               inactiveColor: const Color(0xFF3D4155),
             ),
+          ),
+          const SizedBox(height: 32),
+          const Divider(color: Colors.white24),
+          const SizedBox(height: 16),
+          Text('PIXEL BORDER SLIDER', style: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white54)),
+          const SizedBox(height: 16),
+          Text('CYAN BORDER: ${(_value4 * 100).toInt()}%', style: pixelFont),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: 300,
+            child: PixelBorderSlider(
+              value: _value4,
+              onChanged: (v) => setState(() => _value4 = v),
+              activeColor: Colors.cyanAccent,
+              borderColor: Colors.cyanAccent,
+              divisions: 10,
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text('PURPLE BORDER: ${(_value5 * 100).toInt()}%', style: pixelFont),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: 300,
+            child: PixelBorderSlider(
+              value: _value5,
+              onChanged: (v) => setState(() => _value5 = v),
+              activeColor: Colors.purpleAccent,
+              borderColor: Colors.purpleAccent,
+            ),
+          ),
+          const SizedBox(height: 32),
+          const Divider(color: Colors.white24),
+          const SizedBox(height: 16),
+          Text('VERTICAL SLIDERS', style: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white54)),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              Column(
+                children: [
+                  SizedBox(
+                    height: 150,
+                    child: PixelVerticalSlider(
+                      value: _valueV1,
+                      onChanged: (v) => setState(() => _valueV1 = v),
+                      activeColor: Colors.cyanAccent,
+                      borderColor: Colors.cyanAccent,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('${(_valueV1 * 100).toInt()}%', style: pixelFont),
+                ],
+              ),
+              Column(
+                children: [
+                  SizedBox(
+                    height: 150,
+                    child: PixelVerticalSlider(
+                      value: _valueV2,
+                      onChanged: (v) => setState(() => _valueV2 = v),
+                      activeColor: Colors.greenAccent,
+                      borderColor: Colors.greenAccent,
+                      divisions: 5,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('${(_valueV2 * 100).toInt()}%', style: pixelFont),
+                ],
+              ),
+              Column(
+                children: [
+                  SizedBox(
+                    height: 150,
+                    child: PixelVerticalSlider(
+                      value: _valueV3,
+                      onChanged: (v) => setState(() => _valueV3 = v),
+                      activeColor: Colors.purpleAccent,
+                      borderColor: Colors.purpleAccent,
+                      width: 32,
+                      pixelSize: 3.0,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('${(_valueV3 * 100).toInt()}%', style: pixelFont),
+                ],
+              ),
+            ],
           ),
         ],
       ),
@@ -540,56 +911,151 @@ class _PixelProgressBarPageState extends State<PixelProgressBarPage> {
               activeColor: Colors.cyanAccent,
             ),
           ),
+          const SizedBox(height: 32),
+          const Divider(color: Colors.white24),
+          const SizedBox(height: 16),
+          Text('VERTICAL PROGRESS BARS', style: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white54)),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              Column(
+                children: [
+                  PixelVerticalProgressBar(
+                    progress: _progress,
+                    fillColor: Colors.cyanAccent,
+                    borderColor: Colors.cyanAccent,
+                    height: 120,
+                  ),
+                  const SizedBox(height: 8),
+                  Text('CYAN', style: pixelFont.copyWith(fontSize: 8)),
+                ],
+              ),
+              Column(
+                children: [
+                  PixelVerticalProgressBar(
+                    progress: _progress,
+                    fillColor: Colors.greenAccent,
+                    borderColor: Colors.greenAccent,
+                    height: 120,
+                    segments: 5,
+                  ),
+                  const SizedBox(height: 8),
+                  Text('SEGMENTED', style: pixelFont.copyWith(fontSize: 8)),
+                ],
+              ),
+              Column(
+                children: [
+                  PixelVerticalProgressBar(
+                    progress: _progress,
+                    fillColor: Colors.purpleAccent,
+                    borderColor: Colors.purpleAccent,
+                    height: 120,
+                    showGlow: true,
+                  ),
+                  const SizedBox(height: 8),
+                  Text('GLOW', style: pixelFont.copyWith(fontSize: 8)),
+                ],
+              ),
+              Column(
+                children: [
+                  PixelVerticalProgressBar(
+                    progress: _progress,
+                    fillColor: Colors.amber,
+                    borderColor: Colors.amber,
+                    height: 120,
+                    width: 32,
+                    pixelSize: 3.0,
+                  ),
+                  const SizedBox(height: 8),
+                  Text('WIDE', style: pixelFont.copyWith(fontSize: 8)),
+                ],
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-class PixelNotificationCardPage extends StatelessWidget {
+class PixelNotificationCardPage extends StatefulWidget {
   const PixelNotificationCardPage({super.key});
 
   @override
+  State<PixelNotificationCardPage> createState() => _PixelNotificationCardPageState();
+}
+
+class _PixelNotificationCardPageState extends State<PixelNotificationCardPage> {
+  bool _useSteppedBorder = false;
+
+  @override
   Widget build(BuildContext context) {
+    final pixelFont = GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white);
     return ComponentDemoPage(
       title: 'PixelNotificationCard',
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 16,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PixelNotificationCard(
-            title: 'John Doe',
-            action: 'Liked your post',
-            avatar: const PixelAvatar(),
-            titleStyle: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white),
-            actionStyle: GoogleFonts.pressStart2p(fontSize: 7, color: const Color(0xFF8A8E9E)),
-            onTap: () {},
+          Row(
+            children: [
+              Text('STEPPED BORDER:', style: pixelFont),
+              const SizedBox(width: 16),
+              PixelToggle(
+                value: _useSteppedBorder,
+                onChanged: (v) => setState(() => _useSteppedBorder = v),
+                onColor: Colors.cyanAccent,
+              ),
+            ],
           ),
-          PixelNotificationCard(
-            title: 'Jane Smith',
-            action: 'Commented',
-            avatar: const PixelAvatar(backgroundColor: Color(0xFF4A4E65)),
-            titleStyle: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white),
-            actionStyle: GoogleFonts.pressStart2p(fontSize: 7, color: const Color(0xFF8A8E9E)),
-            onTap: () {},
-          ),
-          PixelNotificationCard(
-            title: 'Alex Johnson',
-            action: 'Followed you',
-            avatar: const PixelAvatar(backgroundColor: Color(0xFF3D5A80)),
-            titleStyle: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white),
-            actionStyle: GoogleFonts.pressStart2p(fontSize: 7, color: const Color(0xFF8A8E9E)),
-            showScanlines: true,
-            onTap: () {},
-          ),
-          PixelNotificationCard(
-            title: 'Sara Wilson',
-            action: 'Shared a post',
-            avatar: const PixelAvatar(backgroundColor: Color(0xFF5A3D80)),
-            titleStyle: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white),
-            actionStyle: GoogleFonts.pressStart2p(fontSize: 7, color: const Color(0xFF8A8E9E)),
-            width: 320,
-            onTap: () {},
+          const SizedBox(height: 24),
+          Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            children: [
+              PixelNotificationCard(
+                title: 'John Doe',
+                action: 'Liked your post',
+                avatar: const PixelAvatar(),
+                titleStyle: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white),
+                actionStyle: GoogleFonts.pressStart2p(fontSize: 7, color: const Color(0xFF8A8E9E)),
+                useSteppedBorder: _useSteppedBorder,
+                borderColor: Colors.cyanAccent,
+                onTap: () {},
+              ),
+              PixelNotificationCard(
+                title: 'Jane Smith',
+                action: 'Commented',
+                avatar: const PixelAvatar(backgroundColor: Color(0xFF4A4E65)),
+                titleStyle: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white),
+                actionStyle: GoogleFonts.pressStart2p(fontSize: 7, color: const Color(0xFF8A8E9E)),
+                useSteppedBorder: _useSteppedBorder,
+                borderColor: Colors.greenAccent,
+                onTap: () {},
+              ),
+              PixelNotificationCard(
+                title: 'Alex Johnson',
+                action: 'Followed you',
+                avatar: const PixelAvatar(backgroundColor: Color(0xFF3D5A80)),
+                titleStyle: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white),
+                actionStyle: GoogleFonts.pressStart2p(fontSize: 7, color: const Color(0xFF8A8E9E)),
+                showScanlines: true,
+                useSteppedBorder: _useSteppedBorder,
+                borderColor: Colors.purpleAccent,
+                onTap: () {},
+              ),
+              PixelNotificationCard(
+                title: 'Sara Wilson',
+                action: 'Shared a post',
+                avatar: const PixelAvatar(backgroundColor: Color(0xFF5A3D80)),
+                titleStyle: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white),
+                actionStyle: GoogleFonts.pressStart2p(fontSize: 7, color: const Color(0xFF8A8E9E)),
+                width: 320,
+                useSteppedBorder: _useSteppedBorder,
+                borderColor: Colors.amber,
+                onTap: () {},
+              ),
+            ],
           ),
         ],
       ),
