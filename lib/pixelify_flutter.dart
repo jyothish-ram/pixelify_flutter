@@ -17,6 +17,7 @@ export 'src/widgets/pixel_slider.dart';
 export 'src/widgets/pixel_text_field.dart';
 export 'src/widgets/pixel_text.dart';
 export 'src/widgets/pixel_toggle.dart';
+export 'src/widgets/pixel_bottom_bar.dart';
 
 //Animations
 export 'src/animations/fade_animation.dart';

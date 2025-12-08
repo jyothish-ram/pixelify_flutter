@@ -49,6 +49,7 @@ class ComponentListPage extends StatelessWidget {
       ComponentItem('WaveAnimation', const WaveAnimationPage()),
       ComponentItem('GlitchEffect', const GlitchEffectPage()),
       ComponentItem('NoiseEffect', const NoiseEffectPage()),
+      ComponentItem('PixelBottomBar', const PixelBottomBarPage()),
     ];
 
     return Scaffold(
@@ -1314,6 +1315,153 @@ class NoiseEffectPage extends StatelessWidget {
             'Animated noise overlay',
             style: GoogleFonts.pressStart2p(fontSize: 8, color: Colors.white70),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class PixelBottomBarPage extends StatefulWidget {
+  const PixelBottomBarPage({super.key});
+
+  @override
+  State<PixelBottomBarPage> createState() => _PixelBottomBarPageState();
+}
+
+class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
+  int _currentIndex = 0;
+  bool _useSteppedCorners = true;
+  bool _showGlow = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final pixelFont = GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white);
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF2A2D3A),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.cyanAccent),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          'PixelBottomBar',
+          style: GoogleFonts.pressStart2p(
+            fontSize: 10,
+            color: Colors.cyanAccent,
+          ),
+        ),
+      ),
+      body: Stack(
+        children: [
+          // Content area
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text('STEPPED CORNERS:', style: pixelFont),
+                    const SizedBox(width: 16),
+                    PixelToggle(
+                      value: _useSteppedCorners,
+                      onChanged: (v) => setState(() => _useSteppedCorners = v),
+                      onColor: Colors.cyanAccent,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Text('ACTIVE GLOW:', style: pixelFont),
+                    const SizedBox(width: 16),
+                    PixelToggle(
+                      value: _showGlow,
+                      onChanged: (v) => setState(() => _showGlow = v),
+                      onColor: Colors.cyanAccent,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 32),
+                Text('SELECTED: ${_getPageName(_currentIndex)}', style: pixelFont),
+                const SizedBox(height: 32),
+                // Content based on selected tab
+                Expanded(
+                  child: Center(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: _buildContent(_currentIndex),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Bottom bar
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 24,
+            child: PixelBottomBar(
+              currentIndex: _currentIndex,
+              icons: const [
+                Icons.home_outlined,
+                Icons.search,
+                Icons.grid_view,
+                Icons.favorite_outline,
+                Icons.person_outline,
+              ],
+              onTap: (index) => setState(() => _currentIndex = index),
+              useSteppedCorners: _useSteppedCorners,
+              showActiveGlow: _showGlow,
+              activeIconColor: Colors.cyanAccent,
+              activeCircleColor: const Color(0xFF3D4155),
+              borderColor: const Color(0xFF4A4E65),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _getPageName(int index) {
+    switch (index) {
+      case 0:
+        return 'HOME';
+      case 1:
+        return 'SEARCH';
+      case 2:
+        return 'GRID';
+      case 3:
+        return 'FAVORITES';
+      case 4:
+        return 'PROFILE';
+      default:
+        return 'UNKNOWN';
+    }
+  }
+
+  Widget _buildContent(int index) {
+    final pixelFont = GoogleFonts.pressStart2p(fontSize: 14, color: Colors.cyanAccent);
+    return Container(
+      key: ValueKey(index),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            [
+              Icons.home_outlined,
+              Icons.search,
+              Icons.grid_view,
+              Icons.favorite_outline,
+              Icons.person_outline,
+            ][index],
+            size: 64,
+            color: Colors.cyanAccent,
+          ),
+          const SizedBox(height: 16),
+          Text(_getPageName(index), style: pixelFont),
         ],
       ),
     );
