@@ -276,6 +276,28 @@ void main() {
       expect(find.byType(RichText), findsOneWidget);
     });
 
+    testWidgets('renders with typewriter effect', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: PixelText(
+              text: 'TYPEWRITER',
+              style: TextStyle(fontSize: 16),
+              effect: PixelTextEffect.typewriter,
+              typewriterCharDelay: Duration(milliseconds: 50),
+            ),
+          ),
+        ),
+      );
+
+      // Initially should show partial text with cursor
+      expect(find.byType(GestureDetector), findsOneWidget);
+
+      // Pump some frames to progress the animation
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('asserts pixelScale >= 1.0', (tester) async {
       expect(
         () => PixelText(
