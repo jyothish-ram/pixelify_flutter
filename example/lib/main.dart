@@ -29,6 +29,198 @@ class PixelifyExampleApp extends StatelessWidget {
   }
 }
 
+/// Pixel-perfect hamburger menu icon with rounded stepped background
+class PixelHamburgerIcon extends StatelessWidget {
+  final Color barColor;
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color shadowColor;
+  final double size;
+
+  const PixelHamburgerIcon({
+    super.key,
+    this.barColor = Colors.white,
+    this.backgroundColor = const Color(0xFF5A6178),
+    this.borderColor = const Color(0xFF3D4155),
+    this.shadowColor = const Color(0xFF2A2D3E),
+    this.size = 32,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size),
+      painter: _PixelHamburgerPainter(
+        barColor: barColor,
+        backgroundColor: backgroundColor,
+        borderColor: borderColor,
+        shadowColor: shadowColor,
+      ),
+    );
+  }
+}
+
+class _PixelHamburgerPainter extends CustomPainter {
+  final Color barColor;
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color shadowColor;
+
+  _PixelHamburgerPainter({
+    required this.barColor,
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.shadowColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 16x16 pixel grid
+    final p = size.width / 16;
+
+    void drawPixel(int x, int y, Color color) {
+      canvas.drawRect(Rect.fromLTWH(x * p, y * p, p, p), Paint()..color = color);
+    }
+
+    // Draw shadow first (offset by 1 pixel bottom-right)
+    // Stepped rounded shape for shadow
+    for (int x = 4; x <= 12; x++) {
+      drawPixel(x, 15, shadowColor);
+    }
+    for (int y = 4; y <= 14; y++) {
+      drawPixel(15, y, shadowColor);
+    }
+    drawPixel(14, 14, shadowColor);
+    drawPixel(13, 14, shadowColor);
+    drawPixel(14, 13, shadowColor);
+
+    // Draw border (dark outline)
+    // Top edge
+    for (int x = 4; x <= 11; x++) drawPixel(x, 0, borderColor);
+    // Bottom edge
+    for (int x = 4; x <= 11; x++) drawPixel(x, 14, borderColor);
+    // Left edge
+    for (int y = 4; y <= 11; y++) drawPixel(0, y, borderColor);
+    // Right edge
+    for (int y = 4; y <= 11; y++) drawPixel(14, y, borderColor);
+
+    // Stepped corners (border)
+    // Top-left
+    drawPixel(1, 3, borderColor); drawPixel(2, 2, borderColor); drawPixel(3, 1, borderColor);
+    drawPixel(1, 2, borderColor); drawPixel(2, 1, borderColor);
+    // Top-right
+    drawPixel(12, 1, borderColor); drawPixel(13, 2, borderColor); drawPixel(14, 3, borderColor);
+    drawPixel(13, 1, borderColor); drawPixel(14, 2, borderColor);
+    // Bottom-left
+    drawPixel(1, 11, borderColor); drawPixel(2, 12, borderColor); drawPixel(3, 13, borderColor);
+    drawPixel(1, 12, borderColor); drawPixel(2, 13, borderColor);
+    // Bottom-right
+    drawPixel(12, 13, borderColor); drawPixel(13, 12, borderColor); drawPixel(14, 11, borderColor);
+    drawPixel(13, 13, borderColor); drawPixel(14, 12, borderColor);
+
+    // Fill background
+    for (int y = 1; y <= 13; y++) {
+      for (int x = 1; x <= 13; x++) {
+        // Skip corners
+        if (y <= 2 && x <= 2) continue;
+        if (y <= 2 && x >= 12) continue;
+        if (y >= 12 && x <= 2) continue;
+        if (y >= 12 && x >= 12) continue;
+        if (y == 1 && (x <= 3 || x >= 11)) continue;
+        if (y == 13 && (x <= 3 || x >= 11)) continue;
+        if (x == 1 && (y <= 3 || y >= 11)) continue;
+        if (x == 13 && (y <= 3 || y >= 11)) continue;
+        drawPixel(x, y, backgroundColor);
+      }
+    }
+
+    // Draw three white bars
+    // Top bar (y=4)
+    for (int x = 4; x <= 10; x++) {
+      drawPixel(x, 4, barColor);
+      drawPixel(x, 5, barColor);
+    }
+    // Middle bar (y=7)
+    for (int x = 4; x <= 10; x++) {
+      drawPixel(x, 7, barColor);
+      drawPixel(x, 8, barColor);
+    }
+    // Bottom bar (y=10)
+    for (int x = 4; x <= 10; x++) {
+      drawPixel(x, 10, barColor);
+      drawPixel(x, 11, barColor);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PixelHamburgerPainter oldDelegate) {
+    return oldDelegate.barColor != barColor ||
+        oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.borderColor != borderColor ||
+        oldDelegate.shadowColor != shadowColor;
+  }
+}
+
+/// Circuit board pattern background painter
+class _CircuitPatternPainter extends CustomPainter {
+  final Color lineColor;
+  final Color dotColor;
+  final double spacing;
+
+  _CircuitPatternPainter({
+    required this.lineColor,
+    required this.dotColor,
+    this.spacing = 40,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final linePaint = Paint()
+      ..color = lineColor
+      ..strokeWidth = 1;
+
+    final dotPaint = Paint()..color = dotColor;
+
+    // Draw grid lines
+    for (double x = 0; x < size.width; x += spacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), linePaint);
+    }
+    for (double y = 0; y < size.height; y += spacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
+    }
+
+    // Draw junction dots at intersections
+    for (double x = 0; x < size.width; x += spacing) {
+      for (double y = 0; y < size.height; y += spacing) {
+        canvas.drawRect(Rect.fromCenter(center: Offset(x, y), width: 4, height: 4), dotPaint);
+      }
+    }
+
+    // Draw some circuit traces (decorative lines)
+    final tracePaint = Paint()
+      ..color = lineColor.withValues(alpha: 0.8)
+      ..strokeWidth = 2;
+
+    // Horizontal traces at random intervals
+    for (double y = spacing / 2; y < size.height; y += spacing * 2) {
+      final startX = (y.toInt() % 3) * spacing;
+      final endX = startX + spacing * 3;
+      if (endX < size.width) {
+        canvas.drawLine(Offset(startX, y), Offset(endX, y), tracePaint);
+        // Add corner turn
+        canvas.drawLine(Offset(endX, y), Offset(endX, y + spacing / 2), tracePaint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CircuitPatternPainter oldDelegate) {
+    return oldDelegate.lineColor != lineColor ||
+        oldDelegate.dotColor != dotColor ||
+        oldDelegate.spacing != spacing;
+  }
+}
+
 /// List of all component demos with individual pages
 class ComponentListPage extends StatelessWidget {
   const ComponentListPage({super.key});
@@ -36,6 +228,8 @@ class ComponentListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final components = [
+      ComponentItem('PixelBottomBar', const PixelBottomBarPage()),
+      ComponentItem('PixelSteppedPanel', const PixelSteppedPanelPage()),
       ComponentItem('PixelButton', const PixelButtonPage()),
       ComponentItem('PixelText', const PixelTextPage()),
       ComponentItem('PixelPanel', const PixelPanelPage()),
@@ -49,16 +243,30 @@ class ComponentListPage extends StatelessWidget {
       ComponentItem('WaveAnimation', const WaveAnimationPage()),
       ComponentItem('GlitchEffect', const GlitchEffectPage()),
       ComponentItem('NoiseEffect', const NoiseEffectPage()),
-      ComponentItem('PixelBottomBar', const PixelBottomBarPage()),
     ];
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF2A2D3A),
+        backgroundColor: const Color(0xFF1A1D2E),
+        leading: Padding(
+          padding: const EdgeInsets.all(8),
+          child: GestureDetector(
+            onTap: () {
+              // TODO: Open drawer/menu
+            },
+            child: const PixelHamburgerIcon(
+              barColor: Colors.white,
+              backgroundColor: Color(0xFF5A6178),
+              borderColor: Color(0xFF3D4155),
+              shadowColor: Color(0xFF2A2D3E),
+              size: 40,
+            ),
+          ),
+        ),
         title: Text(
-          'PIXELIFY COMPONENTS',
+          'PIXELIFY',
           style: GoogleFonts.pressStart2p(
-            fontSize: 12,
+            fontSize: 14,
             color: Colors.cyanAccent,
           ),
         ),
@@ -66,14 +274,34 @@ class ComponentListPage extends StatelessWidget {
       ),
       body: Stack(
         children: [
-          // Grit background
+          // Dark gradient background
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFF0A0D14),
+                  Color(0xFF151A28),
+                  Color(0xFF1A1D2E),
+                ],
+              ),
+            ),
+          ),
+          // Circuit pattern overlay
           Positioned.fill(
-            child: PixelPanel(
-              width: double.infinity,
-              height: double.infinity,
-              style: PixelPanelStyle.grit,
-              borderThickness: 0,
-              child: const SizedBox.expand(),
+            child: CustomPaint(
+              painter: _CircuitPatternPainter(
+                lineColor: const Color(0xFF1E2540),
+                dotColor: const Color(0xFF2A3555),
+                spacing: 50,
+              ),
+            ),
+          ),
+          // Subtle scanline overlay
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _ScanlineOverlayPainter(),
             ),
           ),
           // List content
@@ -96,6 +324,21 @@ class ComponentListPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Scanline overlay for CRT effect
+class _ScanlineOverlayPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = Colors.black.withValues(alpha: 0.1);
+
+    for (double y = 0; y < size.height; y += 3) {
+      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 1), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Pixel-perfect stepped corner list tile
@@ -383,6 +626,50 @@ class _PixelButtonPageState extends State<PixelButtonPage> {
                 enableScanlineAnimation: true,
                 borderDark: Colors.amber,
                 useSteppedCorners: _useSteppedCorners,
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          const Divider(color: Colors.white24),
+          const SizedBox(height: 16),
+          Text('PILL STYLE BUTTONS', style: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white54)),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            children: [
+              PixelButton(
+                label: 'BEGIN GAME',
+                textStyle: GoogleFonts.pressStart2p(fontSize: 12, color: Colors.white),
+                onPressed: () {},
+                style: PixelButtonStyle.pill,
+                borderDark: Colors.amber,
+                color: const Color(0xFF2A2D3E),
+                hoverColor: const Color(0xFF3A3D4E),
+                pixelSize: 3.0,
+                cornerSteps: 5,
+              ),
+              PixelButton(
+                label: 'CONTINUE',
+                textStyle: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.cyanAccent),
+                onPressed: () {},
+                style: PixelButtonStyle.pill,
+                borderDark: Colors.cyanAccent,
+                color: const Color(0xFF1A2A3E),
+                hoverColor: const Color(0xFF2A3A4E),
+                pixelSize: 2.0,
+                cornerSteps: 4,
+              ),
+              PixelButton(
+                label: 'EXIT',
+                textStyle: GoogleFonts.pressStart2p(fontSize: 10, color: Colors.redAccent),
+                onPressed: () {},
+                style: PixelButtonStyle.pill,
+                borderDark: Colors.redAccent,
+                color: const Color(0xFF3A1A1A),
+                hoverColor: const Color(0xFF4A2A2A),
+                pixelSize: 2.0,
+                cornerSteps: 3,
               ),
             ],
           ),
@@ -1456,7 +1743,7 @@ class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
               useSteppedCorners: _useSteppedCorners,
               showActiveGlow: _showGlow,
               useBlur: _useBlur,
-              activeIconColor: _useUnderline ? Colors.redAccent : Colors.cyanAccent,
+              activeIconColor: _useUnderline ? Colors.white : Colors.cyanAccent,
               activeHighlightColor: const Color(0xFF3D4155),
               borderColor: const Color(0xFF4A4E65),
               indicatorStyle: _useUnderline
@@ -1508,6 +1795,240 @@ class _PixelBottomBarPageState extends State<PixelBottomBarPage> {
           ),
           const SizedBox(height: 16),
           Text(_getPageName(index), style: pixelFont),
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// PIXEL STEPPED PANEL PAGE
+// =============================================================================
+class PixelSteppedPanelPage extends StatefulWidget {
+  const PixelSteppedPanelPage({super.key});
+
+  @override
+  State<PixelSteppedPanelPage> createState() => _PixelSteppedPanelPageState();
+}
+
+class _PixelSteppedPanelPageState extends State<PixelSteppedPanelPage> {
+  bool _useSteppedCorners = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final pixelFont = GoogleFonts.pressStart2p(fontSize: 10, color: Colors.white);
+    final smallFont = GoogleFonts.pressStart2p(fontSize: 8, color: Colors.white70);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF1A1C2C),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF2A2D3A),
+        title: Text('PixelSteppedPanel', style: pixelFont),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Row(
+              children: [
+                Text('Stepped', style: smallFont),
+                Switch(
+                  value: _useSteppedCorners,
+                  onChanged: (v) => setState(() => _useSteppedCorners = v),
+                  activeColor: Colors.cyanAccent,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Section: Basic Stepped Panel
+            Text('BASIC PANEL', style: pixelFont.copyWith(color: Colors.cyanAccent)),
+            const SizedBox(height: 12),
+            PixelSteppedPanel(
+              useSteppedCorners: _useSteppedCorners,
+              backgroundColor: const Color(0xFF2A2D3A),
+              borderColor: const Color(0xFF4A4E65),
+              child: Text(
+                'PRESIDENTIAL BRIEFING',
+                style: pixelFont,
+                textAlign: TextAlign.center,
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Section: Panel with content
+            Text('CONTENT PANEL', style: pixelFont.copyWith(color: Colors.cyanAccent)),
+            const SizedBox(height: 12),
+            PixelSteppedPanel(
+              useSteppedCorners: _useSteppedCorners,
+              backgroundColor: const Color(0xFF252836),
+              borderColor: const Color(0xFF5A5E75),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Mission Report', style: pixelFont.copyWith(color: Colors.amber)),
+                  const SizedBox(height: 8),
+                  Text(
+                    'The diplomatic situation requires immediate attention. '
+                    'Your advisors have prepared several options for your consideration.',
+                    style: smallFont.copyWith(height: 1.5),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Section: Pill Panel
+            Text('PILL PANEL', style: pixelFont.copyWith(color: Colors.cyanAccent)),
+            const SizedBox(height: 12),
+            PixelPillPanel(
+              useSteppedCorners: _useSteppedCorners,
+              backgroundColor: const Color(0xFF3D4155),
+              borderColor: const Color(0xFF6A6E85),
+              child: Text('SELECT YOUR RESPONSE', style: pixelFont, textAlign: TextAlign.center),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Multiple pill panels as choice buttons
+            PixelPillPanel(
+              useSteppedCorners: _useSteppedCorners,
+              backgroundColor: const Color(0xFF2E4A3E),
+              borderColor: const Color(0xFF4A7A5A),
+              cornerSteps: 3,
+              child: Text('A) Approve the treaty', style: smallFont),
+            ),
+            const SizedBox(height: 8),
+            PixelPillPanel(
+              useSteppedCorners: _useSteppedCorners,
+              backgroundColor: const Color(0xFF4A3E2E),
+              borderColor: const Color(0xFF7A6A4A),
+              cornerSteps: 3,
+              child: Text('B) Request more time', style: smallFont),
+            ),
+            const SizedBox(height: 8),
+            PixelPillPanel(
+              useSteppedCorners: _useSteppedCorners,
+              backgroundColor: const Color(0xFF4A2E3E),
+              borderColor: const Color(0xFF7A4A5A),
+              cornerSteps: 3,
+              child: Text('C) Reject the proposal', style: smallFont),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Section: Inset Panel
+            Text('INSET PANEL', style: pixelFont.copyWith(color: Colors.cyanAccent)),
+            const SizedBox(height: 12),
+            PixelInsetPanel(
+              useSteppedCorners: _useSteppedCorners,
+              backgroundColor: const Color(0xFF1A1C24),
+              borderColor: const Color(0xFF3D4155),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('STATISTICS', style: pixelFont.copyWith(color: Colors.greenAccent)),
+                  const SizedBox(height: 12),
+                  _buildStatRow('Approval Rating', '67%', Colors.greenAccent),
+                  _buildStatRow('Economy', '52%', Colors.amber),
+                  _buildStatRow('Military', '78%', Colors.cyanAccent),
+                  _buildStatRow('Diplomacy', '45%', Colors.redAccent),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Section: Nested Panels
+            Text('NESTED PANELS', style: pixelFont.copyWith(color: Colors.cyanAccent)),
+            const SizedBox(height: 12),
+            PixelSteppedPanel(
+              useSteppedCorners: _useSteppedCorners,
+              backgroundColor: const Color(0xFF2A2D3A),
+              borderColor: const Color(0xFF5A5E75),
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  Text('GAME BOARD', style: pixelFont.copyWith(color: Colors.amber)),
+                  const SizedBox(height: 12),
+                  PixelInsetPanel(
+                    useSteppedCorners: _useSteppedCorners,
+                    backgroundColor: const Color(0xFF1A1C24),
+                    borderColor: const Color(0xFF3D4155),
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      'The inner inset panel provides a recessed area for content.',
+                      style: smallFont.copyWith(height: 1.5),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Section: Custom Colors
+            Text('CUSTOM COLORS', style: pixelFont.copyWith(color: Colors.cyanAccent)),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: PixelSteppedPanel(
+                    useSteppedCorners: _useSteppedCorners,
+                    backgroundColor: const Color(0xFF1E3A5F),
+                    borderColor: const Color(0xFF4A90D9),
+                    pixelSize: 2,
+                    child: Text('BLUE', style: smallFont, textAlign: TextAlign.center),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: PixelSteppedPanel(
+                    useSteppedCorners: _useSteppedCorners,
+                    backgroundColor: const Color(0xFF3A1E3A),
+                    borderColor: const Color(0xFFD94AD9),
+                    pixelSize: 2,
+                    child: Text('PURPLE', style: smallFont, textAlign: TextAlign.center),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: PixelSteppedPanel(
+                    useSteppedCorners: _useSteppedCorners,
+                    backgroundColor: const Color(0xFF1E3A2A),
+                    borderColor: const Color(0xFF4AD94A),
+                    pixelSize: 2,
+                    child: Text('GREEN', style: smallFont, textAlign: TextAlign.center),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 32),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatRow(String label, String value, Color color) {
+    final smallFont = GoogleFonts.pressStart2p(fontSize: 8, color: Colors.white70);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: smallFont),
+          Text(value, style: smallFont.copyWith(color: color)),
         ],
       ),
     );
