@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:audioplayers/audioplayers.dart';
 
-/// PixelButton:
-/// - Pixel-perfect pixel edge outline
-/// - Customizable colors for normal, hover, pressed, disabled, focused states
-/// - Supports retro bitmap/font style text via TextStyle parameter
-/// - Plays optional sound effects on click and hover
-/// - Supports animations: glow on hover, scanline overlay on press
+/// PixelButton with authentic retro stepped-corner border
+/// Replicates classic game UI button style with pixel-perfect edges
 class PixelButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool enabled;
@@ -17,16 +12,16 @@ class PixelButton extends StatefulWidget {
   final Color hoverColor;
   final Color pressedColor;
   final Color disabledColor;
-  final Color focusColor;
-  final Color outlineColor;
 
-  final double pixelEdgeThickness;
+  // Border colors for 3D effect (outer to inner)
+  final Color borderDark;    // Darkest outer edge
+  final Color borderMid;     // Middle border
+  final Color borderLight;   // Inner highlight
+
+  final double pixelSize;    // Size of each "pixel" in the border
 
   final bool enableGlowAnimation;
   final bool enableScanlineAnimation;
-
-  final String? clickSoundAsset; // e.g., 'assets/sounds/click.wav'
-  final String? hoverSoundAsset; // e.g., 'assets/sounds/hover.wav'
 
   const PixelButton({
     Key? key,
@@ -34,119 +29,48 @@ class PixelButton extends StatefulWidget {
     this.onPressed,
     this.enabled = true,
     this.textStyle,
-    this.color = const Color(0xFF222222),
-    this.hoverColor = const Color(0xFF444444),
-    this.pressedColor = const Color(0xFF666666),
-    this.disabledColor = const Color(0xFF888888),
-    this.focusColor = const Color(0xFF5555FF),
-    this.outlineColor = const Color(0xFFFFFFFF),
-    this.pixelEdgeThickness = 2.0,
-    this.enableGlowAnimation = true,
-    this.enableScanlineAnimation = true,
-    this.clickSoundAsset,
-    this.hoverSoundAsset,
+    this.color = const Color(0xFF4A4D5E),
+    this.hoverColor = const Color(0xFF6A6D7E),      // Noticeably lighter on hover
+    this.pressedColor = const Color(0xFF2A2D3E),    // Darker when pressed
+    this.disabledColor = const Color(0xFF555555),
+    this.borderDark = const Color(0xFF000000),      // Pure black outer edge
+    this.borderMid = const Color(0xFF1A1C24),       // Very dark middle
+    this.borderLight = const Color(0xFF8A8D9E),     // Light inner highlight
+    this.pixelSize = 2.0,
+    this.enableGlowAnimation = false,
+    this.enableScanlineAnimation = false,
   }) : super(key: key);
 
   @override
-  _PixelButtonState createState() => _PixelButtonState();
+  State<PixelButton> createState() => _PixelButtonState();
 }
 
-class _PixelButtonState extends State<PixelButton> with SingleTickerProviderStateMixin {
+class _PixelButtonState extends State<PixelButton> {
   bool _hovering = false;
   bool _pressed = false;
-  bool _focused = false;
-
-  late final AnimationController _glowController;
-  late final Animation<double> _glowAnimation;
-
-  late final AudioPlayer _audioPlayer;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _audioPlayer = AudioPlayer();
-
-    _glowController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    );
-
-    _glowAnimation = Tween<double>(begin: 0.0, end: 12.0).animate(
-      CurvedAnimation(parent: _glowController, curve: Curves.easeInOut),
-    )..addListener(() {
-        setState(() {});
-      });
-
-    if (widget.enableGlowAnimation) {
-      _glowController.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _glowController.dispose();
-    _audioPlayer.dispose();
-    super.dispose();
-  }
 
   Color get _backgroundColor {
     if (!widget.enabled) return widget.disabledColor;
     if (_pressed) return widget.pressedColor;
     if (_hovering) return widget.hoverColor;
-    if (_focused) return widget.focusColor;
     return widget.color;
-  }
-
-  void _playSound(String? asset) {
-    if (asset == null) return;
-    _audioPlayer.play(AssetSource(asset));
-  }
-
-  Widget _buildScanlineOverlay(Size size) {
-    // Simple scanline overlay animated with opacity flicker
-    return AnimatedOpacity(
-      opacity: _pressed ? 0.25 : 0.0,
-      duration: const Duration(milliseconds: 200),
-      child: CustomPaint(
-        size: size,
-        painter: _ScanlinePainter(),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    TextStyle textStyle = widget.textStyle ??
+    final textStyle = widget.textStyle ??
         const TextStyle(
-          fontFamily: 'PressStart2P', // Example retro pixel font, include font in pubspec.yaml
-          fontSize: 14,
+          fontFamily: 'PressStart2P',
+          fontSize: 10,
           color: Colors.white,
-          shadows: [
-            Shadow(offset: Offset(1, 1), color: Colors.black, blurRadius: 0),
-          ],
         );
 
-    return FocusableActionDetector(
-      enabled: widget.enabled,
-      autofocus: false,
-      onShowHoverHighlight: (hovering) {
-        setState(() => _hovering = hovering);
-        if (hovering) {
-          _playSound(widget.hoverSoundAsset);
-        }
-      },
-      onShowFocusHighlight: (focusing) {
-        setState(() => _focused = focusing);
-      },
-      mouseCursor: widget.enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+    return MouseRegion(
+      cursor: widget.enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
       child: GestureDetector(
-        onTapDown: widget.enabled
-            ? (_) {
-                setState(() => _pressed = true);
-                _playSound(widget.clickSoundAsset);
-              }
-            : null,
+        onTapDown: widget.enabled ? (_) => setState(() => _pressed = true) : null,
         onTapUp: widget.enabled
             ? (_) {
                 setState(() => _pressed = false);
@@ -154,32 +78,17 @@ class _PixelButtonState extends State<PixelButton> with SingleTickerProviderStat
               }
             : null,
         onTapCancel: () => setState(() => _pressed = false),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-          decoration: BoxDecoration(
-            color: _backgroundColor,
-            border: Border.all(
-              color: widget.outlineColor,
-              width: widget.pixelEdgeThickness,
-              // For pixel perfect edges, consider a custom painter edge if needed
-            ),
-            boxShadow: widget.enableGlowAnimation && _hovering
-                ? [
-                    BoxShadow(
-                      color: widget.outlineColor.withOpacity(0.75),
-                      blurRadius: _glowAnimation.value,
-                      spreadRadius: _glowAnimation.value / 2,
-                    ),
-                  ]
-                : null,
+        child: CustomPaint(
+          painter: _PixelBorderPainter(
+            backgroundColor: _backgroundColor,
+            borderDark: widget.borderDark,
+            borderMid: widget.borderMid,
+            borderLight: widget.borderLight,
+            pixelSize: widget.pixelSize,
           ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Text(widget.label, style: textStyle),
-              if (widget.enableScanlineAnimation) _buildScanlineOverlay(Size.infinite),
-            ],
+          child: Padding(
+            padding: EdgeInsets.all(widget.pixelSize * 4 + 8),
+            child: Text(widget.label, style: textStyle),
           ),
         ),
       ),
@@ -187,19 +96,113 @@ class _PixelButtonState extends State<PixelButton> with SingleTickerProviderStat
   }
 }
 
-class _ScanlinePainter extends CustomPainter {
+/// Draws pixel-perfect stepped corner borders
+class _PixelBorderPainter extends CustomPainter {
+  final Color backgroundColor;
+  final Color borderDark;
+  final Color borderMid;
+  final Color borderLight;
+  final double pixelSize;
+
+  _PixelBorderPainter({
+    required this.backgroundColor,
+    required this.borderDark,
+    required this.borderMid,
+    required this.borderLight,
+    required this.pixelSize,
+  });
+
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withOpacity(0.1)
-      ..strokeWidth = 1;
+    final double p = pixelSize; // Pixel unit size
+    final double w = size.width;
+    final double h = size.height;
 
-    // Draw horizontal scanlines spaced by 4 pixels
-    for (double y = 0; y < size.height; y += 4) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    // Helper to draw a pixel
+    void drawPixel(double x, double y, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x, y, p, p),
+        Paint()..color = color,
+      );
     }
+
+    // Helper to draw horizontal line of pixels
+    void drawHLine(double x1, double x2, double y, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x1, y, x2 - x1, p),
+        Paint()..color = color,
+      );
+    }
+
+    // Helper to draw vertical line of pixels
+    void drawVLine(double x, double y1, double y2, Color color) {
+      canvas.drawRect(
+        Rect.fromLTWH(x, y1, p, y2 - y1),
+        Paint()..color = color,
+      );
+    }
+
+    // === LAYER 1: Outermost dark border ===
+    // Top edge (with corner cutouts)
+    drawHLine(p * 2, w - p * 2, 0, borderDark);
+    // Bottom edge
+    drawHLine(p * 2, w - p * 2, h - p, borderDark);
+    // Left edge
+    drawVLine(0, p * 2, h - p * 2, borderDark);
+    // Right edge
+    drawVLine(w - p, p * 2, h - p * 2, borderDark);
+
+    // Corner pixels for stepped effect
+    drawPixel(p, p, borderDark);
+    drawPixel(w - p * 2, p, borderDark);
+    drawPixel(p, h - p * 2, borderDark);
+    drawPixel(w - p * 2, h - p * 2, borderDark);
+
+    // === LAYER 2: Middle border ===
+    // Top edge
+    drawHLine(p * 3, w - p * 3, p, borderMid);
+    // Bottom edge
+    drawHLine(p * 3, w - p * 3, h - p * 2, borderMid);
+    // Left edge
+    drawVLine(p, p * 3, h - p * 3, borderMid);
+    // Right edge
+    drawVLine(w - p * 2, p * 3, h - p * 3, borderMid);
+
+    // Corner pixels
+    drawPixel(p * 2, p * 2, borderMid);
+    drawPixel(w - p * 3, p * 2, borderMid);
+    drawPixel(p * 2, h - p * 3, borderMid);
+    drawPixel(w - p * 3, h - p * 3, borderMid);
+
+    // === LAYER 3: Inner highlight border ===
+    // Top edge
+    drawHLine(p * 4, w - p * 4, p * 2, borderLight);
+    // Left edge
+    drawVLine(p * 2, p * 4, h - p * 4, borderLight);
+
+    // Corner pixels
+    drawPixel(p * 3, p * 3, borderLight);
+
+    // === LAYER 4: Background fill ===
+    final bgPaint = Paint()..color = backgroundColor;
+
+    // Main body (inside the borders)
+    canvas.drawRect(
+      Rect.fromLTWH(p * 3, p * 3, w - p * 6, h - p * 6),
+      bgPaint,
+    );
+
+    // Fill corner areas
+    canvas.drawRect(Rect.fromLTWH(p * 4, p * 2, w - p * 8, p), bgPaint);
+    canvas.drawRect(Rect.fromLTWH(p * 2, p * 4, p, h - p * 8), bgPaint);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PixelBorderPainter oldDelegate) {
+    return oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.borderDark != borderDark ||
+        oldDelegate.borderMid != borderMid ||
+        oldDelegate.borderLight != borderLight ||
+        oldDelegate.pixelSize != pixelSize;
+  }
 }

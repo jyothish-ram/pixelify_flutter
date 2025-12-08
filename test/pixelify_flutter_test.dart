@@ -129,7 +129,7 @@ void main() {
             body: PixelButton(
               label: 'COLORED',
               color: Colors.red,
-              outlineColor: Colors.blue,
+              borderDark: Colors.blue,
             ),
           ),
         ),
@@ -160,7 +160,7 @@ void main() {
           home: Scaffold(
             body: PixelButton(
               label: 'THICK',
-              pixelEdgeThickness: 5.0,
+              pixelSize: 3.0,
             ),
           ),
         ),
