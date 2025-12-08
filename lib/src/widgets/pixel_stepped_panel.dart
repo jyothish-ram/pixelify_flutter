@@ -1,20 +1,61 @@
 import 'package:flutter/material.dart';
 
-/// A panel widget with optional pixel-art stepped corners
-/// Can toggle between smooth rounded corners and stepped/pixelated corners
+/// A panel widget with optional pixel-art stepped corners for retro game UIs.
+///
+/// [PixelSteppedPanel] renders a container with pixel-perfect stepped corners
+/// that give a classic 8-bit/16-bit aesthetic. It can toggle between stepped
+/// pixel-art corners and smooth rounded corners via [useSteppedCorners].
+///
+/// {@tool snippet}
+/// Basic usage:
+/// ```dart
+/// PixelSteppedPanel(
+///   useSteppedCorners: true,
+///   backgroundColor: Color(0xFF2A2D3A),
+///   borderColor: Color(0xFF4A4E65),
+///   child: Text('GAME PANEL'),
+/// )
+/// ```
+/// {@end-tool}
+///
+/// See also:
+/// * [PixelPillPanel], for pill-shaped panels with multi-step staircase corners
+/// * [PixelInsetPanel], for inset panels with 3D bevel effect
 class PixelSteppedPanel extends StatelessWidget {
+  /// The widget to display inside the panel.
   final Widget child;
+
+  /// Padding around the [child] widget.
   final EdgeInsets padding;
+
+  /// Background color of the panel interior.
   final Color backgroundColor;
+
+  /// Color of the panel border.
   final Color borderColor;
+
+  /// Color of the drop shadow. Defaults to [borderColor] with 50% opacity.
   final Color? shadowColor;
+
+  /// Size of each pixel unit for the stepped corners.
   final double pixelSize;
+
+  /// Whether to use stepped pixel-art corners (true) or smooth rounded corners (false).
   final bool useSteppedCorners;
+
+  /// Border radius when [useSteppedCorners] is false.
   final double borderRadius;
+
+  /// Border width when [useSteppedCorners] is false.
   final double borderWidth;
+
+  /// Whether to show a drop shadow behind the panel.
   final bool showShadow;
+
+  /// Offset of the drop shadow.
   final Offset shadowOffset;
 
+  /// Creates a pixel-art stepped panel.
   const PixelSteppedPanel({
     super.key,
     required this.child,
@@ -190,21 +231,61 @@ class _SteppedPanelPainter extends CustomPainter {
   }
 }
 
-/// Pill-shaped panel with multi-stepped rounded corners
-/// Similar to PixelButton's pill style but for content panels
+/// A pill-shaped panel with multi-stepped staircase corners for retro game UIs.
+///
+/// [PixelPillPanel] creates a horizontally elongated panel with stepped
+/// staircase corners on all four sides, giving a more rounded pixel-art look.
+/// The number of steps in each corner is controlled by [cornerSteps].
+///
+/// {@tool snippet}
+/// Basic usage:
+/// ```dart
+/// PixelPillPanel(
+///   useSteppedCorners: true,
+///   cornerSteps: 4,
+///   child: Text('SELECT YOUR RESPONSE'),
+/// )
+/// ```
+/// {@end-tool}
+///
+/// See also:
+/// * [PixelSteppedPanel], for basic panels with simple stepped corners
+/// * [PixelInsetPanel], for inset panels with 3D bevel effect
 class PixelPillPanel extends StatelessWidget {
+  /// The widget to display inside the panel.
   final Widget child;
+
+  /// Padding around the [child] widget.
   final EdgeInsets padding;
+
+  /// Background color of the panel interior.
   final Color backgroundColor;
+
+  /// Color of the panel border.
   final Color borderColor;
+
+  /// Color of the drop shadow. Defaults to [borderColor] with 50% opacity.
   final Color? shadowColor;
+
+  /// Size of each pixel unit for the stepped corners.
   final double pixelSize;
+
+  /// Number of staircase steps in each corner. Higher values create rounder corners.
   final int cornerSteps;
+
+  /// Whether to use stepped pixel-art corners (true) or smooth rounded corners (false).
   final bool useSteppedCorners;
+
+  /// Border radius when [useSteppedCorners] is false.
   final double borderRadius;
+
+  /// Whether to show a drop shadow behind the panel.
   final bool showShadow;
+
+  /// Offset of the drop shadow.
   final Offset shadowOffset;
 
+  /// Creates a pill-shaped pixel-art panel.
   const PixelPillPanel({
     super.key,
     required this.child,
@@ -373,18 +454,60 @@ class _PillPanelPainter extends CustomPainter {
   }
 }
 
-/// Inset panel with beveled 3D effect (pressed in appearance)
+/// An inset panel with beveled 3D effect for a "pressed in" appearance.
+///
+/// [PixelInsetPanel] creates a recessed panel with inner shadows that give
+/// the appearance of being pressed into the surface. The top-left edges are
+/// darker (shadow) and bottom-right edges are lighter (highlight), creating
+/// a classic inset bevel effect common in retro game UIs.
+///
+/// {@tool snippet}
+/// Basic usage:
+/// ```dart
+/// PixelInsetPanel(
+///   useSteppedCorners: true,
+///   child: Column(
+///     children: [
+///       Text('STATISTICS'),
+///       Text('Health: 100%'),
+///     ],
+///   ),
+/// )
+/// ```
+/// {@end-tool}
+///
+/// See also:
+/// * [PixelSteppedPanel], for basic panels with simple stepped corners
+/// * [PixelPillPanel], for pill-shaped panels with multi-step staircase corners
 class PixelInsetPanel extends StatelessWidget {
+  /// The widget to display inside the panel.
   final Widget child;
+
+  /// Padding around the [child] widget.
   final EdgeInsets padding;
+
+  /// Background color of the panel interior.
   final Color backgroundColor;
+
+  /// Color of the panel border.
   final Color borderColor;
+
+  /// Color for the highlight edge (bottom-right). Auto-calculated if null.
   final Color? highlightColor;
+
+  /// Color for the shadow edge (top-left). Auto-calculated if null.
   final Color? shadowColor;
+
+  /// Size of each pixel unit for the stepped corners.
   final double pixelSize;
+
+  /// Whether to use stepped pixel-art corners (true) or smooth rounded corners (false).
   final bool useSteppedCorners;
+
+  /// Border radius when [useSteppedCorners] is false.
   final double borderRadius;
 
+  /// Creates an inset pixel-art panel with 3D bevel effect.
   const PixelInsetPanel({
     super.key,
     required this.child,

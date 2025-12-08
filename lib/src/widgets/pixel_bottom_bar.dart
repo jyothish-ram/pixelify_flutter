@@ -88,24 +88,24 @@ class PixelBottomBar extends StatelessWidget {
     required this.icons,
     this.onTap,
     this.gradient,
-    this.backgroundColor = const Color(0xFF2A2D3A),
-    this.activeHighlightColor = const Color(0xFF3D4155),
+    this.backgroundColor = const Color(0xFF1F2937), // Dark neutral gray (no blue)
+    this.activeHighlightColor = const Color(0xFF374151), // Neutral gray highlight
     this.activeIconColor = Colors.white,
-    this.inactiveIconColor = const Color(0xFF6B7280),
-    this.borderColor = const Color(0xFF3D4155),
+    this.inactiveIconColor = const Color(0xFF9CA3AF), // Lighter gray for better contrast
+    this.borderColor = const Color(0xFF374151), // Neutral gray border
     this.pixelSize = 3.0,
-    this.height = 64,
-    this.horizontalMargin = 24,
+    this.height = 56,
+    this.horizontalMargin = 16,
     this.useSteppedCorners = true,
     this.showActiveGlow = false,
-    this.iconSize = 26,
+    this.iconSize = 24,
     this.badges,
     this.badgeColor = const Color(0xFFE53935),
     this.badgeTextColor = Colors.white,
     this.showActiveIndicator = false,
-    this.activeIndicatorColor = const Color(0xFFE53935),
-    this.indicatorStyle = PixelBottomBarIndicatorStyle.highlight,
-    this.useBlur = false,
+    this.activeIndicatorColor = const Color(0xFFE53935), // Red underline
+    this.indicatorStyle = PixelBottomBarIndicatorStyle.underline,
+    this.useBlur = true, // Enable blur by default for translucent effect
     this.blurSigma = 10.0,
   });
 
@@ -710,25 +710,25 @@ class PixelBottomBarAdvanced extends StatelessWidget {
     required this.items,
     this.onTap,
     this.gradient,
-    this.backgroundColor = const Color(0xFF2A2D3A),
-    this.activeHighlightColor = const Color(0xFF3D4155),
+    this.backgroundColor = const Color(0xFF1F2937), // Dark neutral gray (no blue)
+    this.activeHighlightColor = const Color(0xFF374151), // Neutral gray highlight
     this.activeIconColor = Colors.white,
-    this.inactiveIconColor = const Color(0xFF6B7280),
-    this.borderColor = const Color(0xFF3D4155),
+    this.inactiveIconColor = const Color(0xFF9CA3AF), // Lighter gray for better contrast
+    this.borderColor = const Color(0xFF374151), // Neutral gray border
     this.pixelSize = 3.0,
-    this.height = 64,
-    this.horizontalMargin = 24,
+    this.height = 56,
+    this.horizontalMargin = 16,
     this.useSteppedCorners = true,
     this.showLabels = false,
     this.labelStyle,
-    this.iconSize = 26,
+    this.iconSize = 24,
     this.badgeColor = const Color(0xFFE53935),
     this.badgeTextColor = Colors.white,
     this.showActiveGlow = false,
-    this.useBlur = false,
+    this.useBlur = true, // Enable blur by default for translucent effect
     this.blurSigma = 10.0,
-    this.indicatorStyle = PixelBottomBarIndicatorStyle.highlight,
-    this.activeIndicatorColor = const Color(0xFFE53935),
+    this.indicatorStyle = PixelBottomBarIndicatorStyle.underline,
+    this.activeIndicatorColor = const Color(0xFFE53935), // Red underline
   });
 
   @override

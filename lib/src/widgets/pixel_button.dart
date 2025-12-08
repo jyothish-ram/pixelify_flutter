@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 
+/// Button shape style
+enum PixelButtonStyle {
+  /// Rectangular button with stepped corners (default)
+  rectangular,
+  /// Rounded pill button with multi-stepped pixelated corners
+  pill,
+}
+
 /// PixelButton with authentic retro stepped-corner border
 /// Two borders: outer dark, inner with 3D bevel effect
 class PixelButton extends StatefulWidget {
@@ -24,6 +32,12 @@ class PixelButton extends StatefulWidget {
   /// Use stepped corners with corner pixels (true) or smooth edges (false)
   final bool useSteppedCorners;
 
+  /// Button style: rectangular (default) or pill (rounded)
+  final PixelButtonStyle style;
+
+  /// Number of corner steps for pill style (default 4)
+  final int cornerSteps;
+
   const PixelButton({
     Key? key,
     required this.label,
@@ -40,6 +54,8 @@ class PixelButton extends StatefulWidget {
     this.glowColor,
     this.enableScanlineAnimation = false,
     this.useSteppedCorners = true,
+    this.style = PixelButtonStyle.rectangular,
+    this.cornerSteps = 4,
   }) : super(key: key);
 
   @override
@@ -101,20 +117,42 @@ class _PixelButtonState extends State<PixelButton> with SingleTickerProviderStat
           color: Colors.white,
         );
 
-    Widget buttonContent = CustomPaint(
-      painter: _PixelBorderPainter(
-        backgroundColor: _backgroundColor,
-        borderDark: widget.borderDark,
-        borderLight: _borderLight,
-        borderShadow: _borderShadow,
-        pixelSize: widget.pixelSize,
-        useSteppedCorners: widget.useSteppedCorners,
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(widget.pixelSize * 3 + 8),
-        child: Text(widget.label, style: textStyle),
-      ),
-    );
+    Widget buttonContent;
+
+    if (widget.style == PixelButtonStyle.pill) {
+      // Pill style with multi-stepped rounded corners
+      buttonContent = CustomPaint(
+        painter: _PixelPillPainter(
+          backgroundColor: _backgroundColor,
+          borderColor: widget.borderDark,
+          pixelSize: widget.pixelSize,
+          steps: widget.cornerSteps,
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.pixelSize * (widget.cornerSteps + 2) + 16,
+            vertical: widget.pixelSize * 3 + 8,
+          ),
+          child: Text(widget.label, style: textStyle),
+        ),
+      );
+    } else {
+      // Rectangular style (default)
+      buttonContent = CustomPaint(
+        painter: _PixelBorderPainter(
+          backgroundColor: _backgroundColor,
+          borderDark: widget.borderDark,
+          borderLight: _borderLight,
+          borderShadow: _borderShadow,
+          pixelSize: widget.pixelSize,
+          useSteppedCorners: widget.useSteppedCorners,
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(widget.pixelSize * 3 + 8),
+          child: Text(widget.label, style: textStyle),
+        ),
+      );
+    }
 
     // Add scanlines if enabled
     if (widget.enableScanlineAnimation) {
@@ -293,4 +331,90 @@ class _ScanlinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Draws pixel-perfect pill/rounded button with multi-stepped corners
+class _PixelPillPainter extends CustomPainter {
+  final Color backgroundColor;
+  final Color borderColor;
+  final double pixelSize;
+  final int steps;
+
+  _PixelPillPainter({
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.pixelSize,
+    this.steps = 4,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double p = pixelSize;
+    final double w = size.width;
+    final double h = size.height;
+
+    // Build stepped pill path
+    final path = Path();
+
+    // Start at top-left after the stepped corner area
+    path.moveTo(p * steps, 0);
+
+    // Top edge
+    path.lineTo(w - p * steps, 0);
+
+    // Top-right corner - staircase down (horizontal then vertical for each step)
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(w - p * (steps - 1 - i), p * i);
+      path.lineTo(w - p * (steps - 1 - i), p * (i + 1));
+    }
+
+    // Right edge
+    path.lineTo(w, h - p * steps);
+
+    // Bottom-right corner - staircase (horizontal then vertical for each step)
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(w - p * i, h - p * (steps - 1 - i));
+      path.lineTo(w - p * (i + 1), h - p * (steps - 1 - i));
+    }
+
+    // Bottom edge
+    path.lineTo(p * steps, h);
+
+    // Bottom-left corner - staircase up (horizontal then vertical for each step)
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(p * (steps - 1 - i), h - p * i);
+      path.lineTo(p * (steps - 1 - i), h - p * (i + 1));
+    }
+
+    // Left edge
+    path.lineTo(0, p * steps);
+
+    // Top-left corner - staircase (horizontal then vertical for each step)
+    for (int i = 0; i < steps; i++) {
+      path.lineTo(p * i, p * (steps - 1 - i));
+      path.lineTo(p * (i + 1), p * (steps - 1 - i));
+    }
+
+    path.close();
+
+    // Fill background
+    canvas.drawPath(path, Paint()..color = backgroundColor);
+
+    // Draw border
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = p,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PixelPillPainter oldDelegate) {
+    return oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.borderColor != borderColor ||
+        oldDelegate.pixelSize != pixelSize ||
+        oldDelegate.steps != steps;
+  }
 }
