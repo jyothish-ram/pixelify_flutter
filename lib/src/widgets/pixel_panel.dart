@@ -186,12 +186,14 @@ class _NoiseOverlay extends StatelessWidget {
   final double intensity;
   final double pixelSize;
   final int? seed;
+  final Color noiseColor;
 
   const _NoiseOverlay({
     Key? key,
     required this.intensity,
     required this.pixelSize,
     this.seed,
+    this.noiseColor = Colors.white,
   }) : super(key: key);
 
   @override
@@ -201,6 +203,7 @@ class _NoiseOverlay extends StatelessWidget {
         intensity: intensity,
         pixelSize: pixelSize,
         seed: seed,
+        noiseColor: noiseColor,
       ),
     );
   }
@@ -210,18 +213,20 @@ class _NoisePainter extends CustomPainter {
   final double intensity;
   final double pixelSize;
   final int? seed;
+  final Color noiseColor;
   late final Random _random;
 
   _NoisePainter({
     required this.intensity,
     required this.pixelSize,
     this.seed,
+    this.noiseColor = Colors.white,
   }) : _random = Random(seed);
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withOpacity(intensity)
+      ..color = noiseColor.withOpacity(intensity)
       ..style = PaintingStyle.fill;
 
     for (double y = 0; y < size.height; y += pixelSize) {
@@ -398,6 +403,9 @@ class AnimatedCRTOverlay extends StatefulWidget {
   /// Animation speed for the noise (frames per second)
   final int noiseAnimationFps;
 
+  /// Color of the noise effect (default white, use Colors.black for dark noise)
+  final Color noiseColor;
+
   const AnimatedCRTOverlay({
     super.key,
     required this.visible,
@@ -409,6 +417,7 @@ class AnimatedCRTOverlay extends StatefulWidget {
     this.noisePixelSize = 4.0,
     this.animateNoise = true,
     this.noiseAnimationFps = 15,
+    this.noiseColor = Colors.white,
   });
 
   @override
@@ -520,6 +529,7 @@ class _AnimatedCRTOverlayState extends State<AnimatedCRTOverlay>
                   intensity: widget.noiseIntensity * noiseMultiplier,
                   pixelSize: widget.noisePixelSize,
                   seed: _noiseSeed,
+                  noiseColor: widget.noiseColor,
                 ),
               ),
             ],
