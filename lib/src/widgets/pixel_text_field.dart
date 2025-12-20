@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
+import '../core/pixel_theme.dart';
 
 enum PixelCursorStyle { block, underline, bar, scanlineFlicker }
 enum PixelFieldDesign { classic, neon, outlined, pixel }
@@ -210,6 +211,11 @@ class _PixelTextFieldState extends FormFieldState<String>
     }
   }
 
+  String get _themeFont {
+    final theme = PixelTheme.maybeOf(context);
+    return theme?.fontFamily ?? 'PressStart2P';
+  }
+
   InputDecoration _getInputDecoration() {
     switch (widget.design) {
       case PixelFieldDesign.classic:
@@ -220,7 +226,7 @@ class _PixelTextFieldState extends FormFieldState<String>
           hintStyle: widget.placeholderStyle ??
               TextStyle(
                 color: Colors.grey.shade600,
-                fontFamily: 'PressStart2P',
+                fontFamily: _themeFont,
                 fontSize: widget.fontSize,
               ),
           border: OutlineInputBorder(
@@ -241,7 +247,7 @@ class _PixelTextFieldState extends FormFieldState<String>
           hintStyle: widget.placeholderStyle ??
               TextStyle(
                 color: Colors.cyanAccent.shade200,
-                fontFamily: 'PressStart2P',
+                fontFamily: _themeFont,
                 fontSize: widget.fontSize,
               ),
           border: OutlineInputBorder(
@@ -261,7 +267,7 @@ class _PixelTextFieldState extends FormFieldState<String>
           hintStyle: widget.placeholderStyle ??
               TextStyle(
                 color: Colors.white70,
-                fontFamily: 'PressStart2P',
+                fontFamily: _themeFont,
                 fontSize: widget.fontSize,
               ),
           border: OutlineInputBorder(
@@ -282,7 +288,7 @@ class _PixelTextFieldState extends FormFieldState<String>
           hintStyle: widget.placeholderStyle ??
               TextStyle(
                 color: Colors.grey.shade500,
-                fontFamily: 'PressStart2P',
+                fontFamily: _themeFont,
                 fontSize: widget.fontSize,
               ),
           border: OutlineInputBorder(
@@ -312,7 +318,7 @@ class _PixelTextFieldState extends FormFieldState<String>
             cursorWidth: 0, // hide default cursor
             style: widget.textStyle ??
                 TextStyle(
-                  fontFamily: 'PressStart2P', // Use your pixel font here
+                  fontFamily: _themeFont,
                   fontSize: widget.fontSize,
                   color: Colors.white,
                 ),
@@ -352,7 +358,7 @@ class _PixelTextFieldState extends FormFieldState<String>
         text: text.isEmpty ? ' ' : text,
         style: widget.textStyle ??
             TextStyle(
-              fontFamily: 'PressStart2P',
+              fontFamily: _themeFont,
               fontSize: widget.fontSize,
             ),
       ),

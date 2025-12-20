@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../core/pixel_theme.dart';
 
 enum PixelTextEffect { none, flicker, glitch, scanline, pixelate, typewriter }
 
@@ -176,7 +177,12 @@ class _PixelTextState extends State<PixelText> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    // Merge theme font family if the provided style doesn't have one
+    final theme = PixelTheme.maybeOf(context);
     TextStyle baseStyle = widget.style;
+    if (baseStyle.fontFamily == null && theme?.fontFamily != null) {
+      baseStyle = baseStyle.copyWith(fontFamily: theme!.fontFamily);
+    }
 
     Widget textWidget;
 

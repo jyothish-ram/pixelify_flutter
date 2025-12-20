@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/pixel_theme.dart';
 
 /// Pixel-art style notification card with avatar, title and action text.
 /// Inspired by retro game UI notifications.
@@ -82,9 +83,12 @@ class _PixelNotificationCardState extends State<PixelNotificationCard> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = PixelTheme.maybeOf(context);
+    final themeFont = theme?.fontFamily ?? 'PressStart2P';
+
     final defaultTitleStyle = widget.titleStyle ??
         TextStyle(
-          fontFamily: 'PressStart2P',
+          fontFamily: themeFont,
           fontSize: 11,
           color: widget.titleColor,
           letterSpacing: 0.5,
@@ -93,7 +97,7 @@ class _PixelNotificationCardState extends State<PixelNotificationCard> {
 
     final defaultActionStyle = widget.actionStyle ??
         TextStyle(
-          fontFamily: 'PressStart2P',
+          fontFamily: themeFont,
           fontSize: 8,
           color: widget.actionColor,
           letterSpacing: 0.5,

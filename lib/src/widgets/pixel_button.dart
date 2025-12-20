@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/pixel_theme.dart';
 
 /// Button shape style
 enum PixelButtonStyle {
@@ -110,7 +111,10 @@ class _PixelButtonState extends State<PixelButton> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    // Use provided textStyle, or fall back to theme, or use defaults
+    final theme = PixelTheme.maybeOf(context);
     final textStyle = widget.textStyle ??
+        theme?.textStyle(fontSize: 10) ??
         const TextStyle(
           fontFamily: 'PressStart2P',
           fontSize: 10,
