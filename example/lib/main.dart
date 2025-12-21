@@ -228,6 +228,7 @@ class ComponentListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final components = [
+      ComponentItem('PixelToast', const PixelToastPage()),
       ComponentItem('PixelBottomBar', const PixelBottomBarPage()),
       ComponentItem('PixelSteppedPanel', const PixelSteppedPanelPage()),
       ComponentItem('PixelButton', const PixelButtonPage()),
@@ -2031,6 +2032,240 @@ class _PixelSteppedPanelPageState extends State<PixelSteppedPanelPage> {
           Text(value, style: smallFont.copyWith(color: color)),
         ],
       ),
+    );
+  }
+}
+
+/// Demo page for PixelToast (toastification integration)
+class PixelToastPage extends StatefulWidget {
+  const PixelToastPage({super.key});
+
+  @override
+  State<PixelToastPage> createState() => _PixelToastPageState();
+}
+
+class _PixelToastPageState extends State<PixelToastPage> {
+  PixelToastStyle _selectedStyle = PixelToastStyle.stepped;
+  bool _showScanlines = false;
+  bool _showProgressBar = true;
+  bool _showAccentBar = true;
+  bool _usePixelArtIcons = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final smallFont = GoogleFonts.pressStart2p(fontSize: 8, color: Colors.white70);
+
+    return ComponentDemoPage(
+      title: 'PixelToast',
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('TOAST STYLE:', style: smallFont),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: PixelToastStyle.values.map((style) {
+                final isSelected = _selectedStyle == style;
+                return PixelButton(
+                  onPressed: () => setState(() => _selectedStyle = style),
+                  label: style.name.toUpperCase(),
+                  color: isSelected ? Colors.cyanAccent : const Color(0xFF2A2D3A),
+                  textStyle: GoogleFonts.pressStart2p(
+                    fontSize: 8,
+                    color: isSelected ? Colors.black : Colors.white,
+                  ),
+                  pixelSize: 2,
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 24),
+
+            // Options
+            Text('OPTIONS:', style: smallFont),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Text('SCANLINES:', style: smallFont),
+                const SizedBox(width: 8),
+                PixelToggle(
+                  value: _showScanlines,
+                  onChanged: (v) => setState(() => _showScanlines = v),
+                  onColor: Colors.cyanAccent,
+                ),
+                const SizedBox(width: 16),
+                Text('PROGRESS:', style: smallFont),
+                const SizedBox(width: 8),
+                PixelToggle(
+                  value: _showProgressBar,
+                  onChanged: (v) => setState(() => _showProgressBar = v),
+                  onColor: Colors.cyanAccent,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Text('ACCENT BAR:', style: smallFont),
+                const SizedBox(width: 8),
+                PixelToggle(
+                  value: _showAccentBar,
+                  onChanged: (v) => setState(() => _showAccentBar = v),
+                  onColor: Colors.cyanAccent,
+                ),
+                const SizedBox(width: 16),
+                Text('PIXEL ICONS:', style: smallFont),
+                const SizedBox(width: 8),
+                PixelToggle(
+                  value: _usePixelArtIcons,
+                  onChanged: (v) => setState(() => _usePixelArtIcons = v),
+                  onColor: Colors.cyanAccent,
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 24),
+
+            // Show Toast Buttons
+            Text('SHOW TOASTS:', style: smallFont),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                PixelButton(
+                  onPressed: () => _showToast(PixelToastType.info),
+                  label: 'INFO',
+                  color: const Color(0xFF47AFFF),
+                  pixelSize: 2,
+                ),
+                PixelButton(
+                  onPressed: () => _showToast(PixelToastType.success),
+                  label: 'SUCCESS',
+                  color: const Color(0xFF32BC32),
+                  pixelSize: 2,
+                ),
+                PixelButton(
+                  onPressed: () => _showToast(PixelToastType.warning),
+                  label: 'WARNING',
+                  color: const Color(0xFFFFB600),
+                  textStyle: GoogleFonts.pressStart2p(fontSize: 8, color: Colors.black),
+                  pixelSize: 2,
+                ),
+                PixelButton(
+                  onPressed: () => _showToast(PixelToastType.error),
+                  label: 'ERROR',
+                  color: const Color(0xFFFF3A30),
+                  pixelSize: 2,
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 32),
+
+            // Static Preview
+            Text('STATIC PREVIEW:', style: smallFont),
+            const SizedBox(height: 16),
+            Center(
+              child: PixelToast(
+                type: PixelToastType.success,
+                style: _selectedStyle,
+                title: 'Quest Complete',
+                description: 'You have defeated the dragon and earned 1000 gold!',
+                showScanlines: _showScanlines,
+                showProgressBar: _showProgressBar,
+                showAccentBar: _showAccentBar,
+                usePixelArtIcons: _usePixelArtIcons,
+                width: 340,
+                onClose: () {},
+              ),
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: PixelToast(
+                type: PixelToastType.error,
+                style: _selectedStyle,
+                title: 'Connection Lost',
+                description: 'Failed to connect to server.',
+                showScanlines: _showScanlines,
+                showProgressBar: _showProgressBar,
+                showAccentBar: _showAccentBar,
+                usePixelArtIcons: _usePixelArtIcons,
+                width: 340,
+                onClose: () {},
+              ),
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: PixelToast(
+                type: PixelToastType.warning,
+                style: _selectedStyle,
+                title: 'Low Health',
+                description: 'Your health is below 20%!',
+                showScanlines: _showScanlines,
+                showProgressBar: _showProgressBar,
+                showAccentBar: _showAccentBar,
+                usePixelArtIcons: _usePixelArtIcons,
+                width: 340,
+                onClose: () {},
+              ),
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: PixelToast(
+                type: PixelToastType.info,
+                style: _selectedStyle,
+                title: 'New Message',
+                description: 'You have received a message from the king.',
+                showScanlines: _showScanlines,
+                showProgressBar: _showProgressBar,
+                showAccentBar: _showAccentBar,
+                usePixelArtIcons: _usePixelArtIcons,
+                width: 340,
+                onClose: () {},
+              ),
+            ),
+
+            const SizedBox(height: 32),
+
+            // Dismiss All Button
+            Center(
+              child: PixelButton(
+                onPressed: () => pixelToastification.dismissAll(),
+                label: 'DISMISS ALL TOASTS',
+                color: const Color(0xFF4A4E65),
+                pixelSize: 2,
+              ),
+            ),
+
+            const SizedBox(height: 32),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showToast(PixelToastType type) {
+    final messages = {
+      PixelToastType.info: ('New Message', 'You have received a message from the king.'),
+      PixelToastType.success: ('Quest Complete', 'You have defeated the dragon!'),
+      PixelToastType.warning: ('Low Health', 'Your health is below 20%!'),
+      PixelToastType.error: ('Connection Lost', 'Failed to connect to server.'),
+      PixelToastType.custom: ('Notification', 'Something happened.'),
+    };
+
+    final msg = messages[type]!;
+
+    pixelToastification.show(
+      context: context,
+      type: type,
+      style: _selectedStyle,
+      title: msg.$1,
+      description: msg.$2,
+      showScanlines: _showScanlines,
+      showProgressBar: _showProgressBar,
+      showAccentBar: _showAccentBar,
     );
   }
 }

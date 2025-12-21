@@ -20,6 +20,9 @@ export 'src/widgets/pixel_toggle.dart';
 export 'src/widgets/pixel_bottom_bar.dart';
 export 'src/widgets/pixel_stepped_panel.dart';
 
+// Pixel Toast (toastification support)
+export 'src/widgets/pixel_toast/pixel_toast.exports.dart';
+
 //Animations
 export 'src/animations/fade_animation.dart';
 export 'src/animations/flicker_animation.dart';
