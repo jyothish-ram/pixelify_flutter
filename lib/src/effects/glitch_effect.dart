@@ -82,8 +82,31 @@ class _GlitchEffectState extends State<GlitchEffect> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
+      // Handle unbounded constraints by using child's intrinsic size
+      final hasBoundedHeight = constraints.hasBoundedHeight;
+      final hasBoundedWidth = constraints.hasBoundedWidth;
+
+      // If constraints are unbounded, we need to wrap in IntrinsicWidth/Height
+      if (!hasBoundedHeight || !hasBoundedWidth) {
+        return IntrinsicHeight(
+          child: IntrinsicWidth(
+            child: _buildGlitchContent(
+              context,
+              hasBoundedWidth ? constraints.maxWidth : 200,
+              hasBoundedHeight ? constraints.maxHeight : 200,
+            ),
+          ),
+        );
+      }
+
       final width = constraints.maxWidth;
       final height = constraints.maxHeight;
+
+      return _buildGlitchContent(context, width, height);
+    });
+  }
+
+  Widget _buildGlitchContent(BuildContext context, double width, double height) {
 
       Widget scanLines = const SizedBox.shrink();
       if (widget.enableScanLines) {
@@ -142,7 +165,6 @@ class _GlitchEffectState extends State<GlitchEffect> with SingleTickerProviderSt
             ),
         ],
       );
-    });
   }
 
   Positioned _displacedSlice(_Slice s, double width, double height) {

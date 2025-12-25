@@ -39,6 +39,7 @@ class FadeAnimation extends StatefulWidget {
 class _FadeAnimationState extends State<FadeAnimation> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _animation;
+  bool _isDisposed = false;
 
   @override
   void initState() {
@@ -53,6 +54,7 @@ class _FadeAnimationState extends State<FadeAnimation> with SingleTickerProvider
 
     _animation = Tween<double>(begin: widget.beginOpacity, end: widget.endOpacity).animate(curvedAnimation)
       ..addStatusListener((status) {
+        if (_isDisposed) return;
         if (status == AnimationStatus.completed) {
           if (!widget.loop) {
             widget.onFadeComplete?.call();
@@ -68,7 +70,7 @@ class _FadeAnimationState extends State<FadeAnimation> with SingleTickerProvider
 
     if (widget.delay > Duration.zero) {
       Future.delayed(widget.delay, () {
-        if (mounted) _controller.forward();
+        if (!_isDisposed && mounted) _controller.forward();
       });
     } else {
       _controller.forward();
@@ -77,6 +79,7 @@ class _FadeAnimationState extends State<FadeAnimation> with SingleTickerProvider
 
   @override
   void dispose() {
+    _isDisposed = true;
     _controller.dispose();
     super.dispose();
   }

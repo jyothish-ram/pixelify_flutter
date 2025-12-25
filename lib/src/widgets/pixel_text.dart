@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../core/pixel_theme.dart';
 
-enum PixelTextEffect { none, flicker, glitch, scanline, pixelate }
+enum PixelTextEffect { none, flicker, glitch, scanline, pixelate, typewriter }
 
 /// PixelText widget combines pixel font rendering and multiple retro text effects
 /// into a single configurable widget with styling parameters.
@@ -28,6 +29,12 @@ class PixelText extends StatefulWidget {
   /// If true, flicker effect cycles continuously
   final bool flickerEnabled;
 
+  // Typewriter effect parameters
+  final Duration typewriterCharDelay;
+  final VoidCallback? onTypewriterComplete;
+  final bool typewriterShowCursor;
+  final String typewriterCursor;
+
   const PixelText({
     Key? key,
     required this.text,
@@ -40,6 +47,10 @@ class PixelText extends StatefulWidget {
     this.scanlineOpacity = 0.15,
     this.scanlineSpacing = 4.0,
     this.flickerEnabled = true,
+    this.typewriterCharDelay = const Duration(milliseconds: 50),
+    this.onTypewriterComplete,
+    this.typewriterShowCursor = true,
+    this.typewriterCursor = '▌',
   })  : assert(pixelScale >= 1.0),
         super(key: key);
 
@@ -52,8 +63,16 @@ class _PixelTextState extends State<PixelText> with SingleTickerProviderStateMix
   Offset _glitchOffset1 = Offset.zero;
   Offset _glitchOffset2 = Offset.zero;
 
-  late Timer? _effectTimer;
+  Timer? _effectTimer;
   final Random _random = Random();
+
+  // Typewriter state
+  String _displayedText = '';
+  int _typewriterIndex = 0;
+  bool _typewriterComplete = false;
+  Timer? _typewriterTimer;
+  bool _cursorVisible = true;
+  Timer? _cursorBlinkTimer;
 
   @override
   void initState() {
@@ -62,6 +81,70 @@ class _PixelTextState extends State<PixelText> with SingleTickerProviderStateMix
       _startFlickerTimer();
     } else if (widget.effect == PixelTextEffect.glitch) {
       _startGlitchTimer();
+    } else if (widget.effect == PixelTextEffect.typewriter) {
+      _startTypewriterAnimation();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PixelText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text && widget.effect == PixelTextEffect.typewriter) {
+      _resetTypewriter();
+      _startTypewriterAnimation();
+    }
+  }
+
+  void _resetTypewriter() {
+    _typewriterTimer?.cancel();
+    _cursorBlinkTimer?.cancel();
+    _typewriterIndex = 0;
+    _displayedText = '';
+    _typewriterComplete = false;
+    _cursorVisible = true;
+  }
+
+  void _startTypewriterAnimation() {
+    _resetTypewriter();
+    _typewriterTimer = Timer.periodic(widget.typewriterCharDelay, (timer) {
+      if (_typewriterIndex < widget.text.length) {
+        setState(() {
+          _displayedText = widget.text.substring(0, _typewriterIndex + 1);
+          _typewriterIndex++;
+        });
+      } else {
+        timer.cancel();
+        setState(() {
+          _typewriterComplete = true;
+        });
+        widget.onTypewriterComplete?.call();
+        // Start cursor blink after typing completes
+        if (widget.typewriterShowCursor) {
+          _startCursorBlink();
+        }
+      }
+    });
+  }
+
+  void _startCursorBlink() {
+    _cursorBlinkTimer = Timer.periodic(const Duration(milliseconds: 530), (_) {
+      setState(() {
+        _cursorVisible = !_cursorVisible;
+      });
+    });
+  }
+
+  /// Skip to the end of the typewriter animation
+  void skipTypewriter() {
+    _typewriterTimer?.cancel();
+    setState(() {
+      _displayedText = widget.text;
+      _typewriterIndex = widget.text.length;
+      _typewriterComplete = true;
+    });
+    widget.onTypewriterComplete?.call();
+    if (widget.typewriterShowCursor) {
+      _startCursorBlink();
     }
   }
 
@@ -87,12 +170,19 @@ class _PixelTextState extends State<PixelText> with SingleTickerProviderStateMix
   @override
   void dispose() {
     _effectTimer?.cancel();
+    _typewriterTimer?.cancel();
+    _cursorBlinkTimer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Merge theme font family if the provided style doesn't have one
+    final theme = PixelTheme.maybeOf(context);
     TextStyle baseStyle = widget.style;
+    if (baseStyle.fontFamily == null && theme?.fontFamily != null) {
+      baseStyle = baseStyle.copyWith(fontFamily: theme!.fontFamily);
+    }
 
     Widget textWidget;
 
@@ -147,6 +237,28 @@ class _PixelTextState extends State<PixelText> with SingleTickerProviderStateMix
             );
           },
           child: textWidget,
+        );
+
+      case PixelTextEffect.typewriter:
+        return GestureDetector(
+          onTap: _typewriterComplete ? null : skipTypewriter,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: _displayedText, style: baseStyle),
+                // Blinking cursor
+                if (widget.typewriterShowCursor && (_cursorVisible || !_typewriterComplete))
+                  TextSpan(
+                    text: widget.typewriterCursor,
+                    style: baseStyle.copyWith(
+                      color: _cursorVisible
+                          ? baseStyle.color
+                          : Colors.transparent,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         );
 
       case PixelTextEffect.none:

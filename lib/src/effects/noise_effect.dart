@@ -32,13 +32,12 @@ class NoiseEffect extends StatefulWidget {
 
 class _NoiseEffectState extends State<NoiseEffect> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late List<Offset> _points;
+  List<Offset> _points = [];
   final Random _random = Random();
 
   @override
   void initState() {
     super.initState();
-    _generateNoisePoints();
 
     _controller = AnimationController(vsync: this, duration: widget.animationSpeed);
 
@@ -56,15 +55,18 @@ class _NoiseEffectState extends State<NoiseEffect> with SingleTickerProviderStat
 
   void _generateNoisePoints() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final Size? size = context.size;
       if (size == null || size.width == 0 || size.height == 0) return;
 
       final Rect clipRect = widget.region ?? Offset.zero & size;
 
-      _points = List.generate(widget.density, (index) {
-        final dx = _random.nextDouble() * clipRect.width + clipRect.left;
-        final dy = _random.nextDouble() * clipRect.height + clipRect.top;
-        return Offset(dx, dy);
+      setState(() {
+        _points = List.generate(widget.density, (index) {
+          final dx = _random.nextDouble() * clipRect.width + clipRect.left;
+          final dy = _random.nextDouble() * clipRect.height + clipRect.top;
+          return Offset(dx, dy);
+        });
       });
     });
   }
